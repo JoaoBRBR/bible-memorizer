@@ -11,10 +11,25 @@
   --color-blue-soft: #ddf4ff;
   --color-red: #ff4b4b;
   --color-gold: #ffc800;
+  --color-orange: #ff9600;
+  --color-orange-dark: #e08600;
   --color-ink: #3c3c3c;
   --color-muted: #afafaf;
   --color-line: #e5e5e5;
   --color-snow: #f7f7f7;
+  --color-surface: #ffffff;
+}
+
+/* Dark theme: same tokens, darker values. Set by data-theme on <html>. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-surface: #131f24;
+  --color-snow: #1d2a31;
+  --color-line: #37464f;
+  --color-ink: #e8eef1;
+  --color-muted: #8497a1;
+  --color-green-soft: #1f3b14;
+  --color-blue-soft: #14323f;
 }
 
 html, body, #root { height: 100%; }
@@ -22,36 +37,43 @@ body {
   font-family: var(--font-sans);
   font-weight: 700;
   color: var(--color-ink);
-  background: #fff;
+  background: var(--color-surface);
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Chunky "Duolingo" button: flat colour with a thick bottom edge that squashes on press. */
-.btn {
-  --face: var(--color-green);
-  --edge: var(--color-green-dark);
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  padding: .85rem 1.25rem;
-  border-radius: 1rem;
-  background: var(--face);
-  color: #fff;
-  font-weight: 800; letter-spacing: .04em; text-transform: uppercase; font-size: .95rem;
-  box-shadow: 0 4px 0 var(--edge);
-  transition: transform .06s, box-shadow .06s, filter .15s;
-  cursor: pointer;
+@layer base {
+  input, textarea, select { color: inherit; font: inherit; background: var(--color-surface); }
 }
-.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 var(--edge); }
-.btn:disabled { --face: var(--color-line); --edge: #cfcfcf; color: var(--color-muted); cursor: not-allowed; }
-.btn-blue { --face: var(--color-blue); --edge: var(--color-blue-dark); }
-.btn-ghost { --face: #fff; --edge: var(--color-line); color: var(--color-blue); border: 2px solid var(--color-line); box-shadow: 0 4px 0 var(--color-line); }
 
-.card {
-  border: 2px solid var(--color-line);
-  border-radius: 1rem;
-  box-shadow: 0 3px 0 var(--color-line);
-  background: #fff;
+/* Component classes live in the components layer, so Tailwind utilities (bg-*, rounded-*, ...) can override them. */
+@layer components {
+  /* Chunky "Duolingo" button: flat colour with a thick bottom edge that squashes on press. */
+  .btn {
+    --face: var(--color-green);
+    --edge: var(--color-green-dark);
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    padding: .85rem 1.25rem;
+    border-radius: 1rem;
+    background: var(--face);
+    color: #fff;
+    font-weight: 800; letter-spacing: .04em; text-transform: uppercase; font-size: .95rem;
+    box-shadow: 0 4px 0 var(--edge);
+    transition: transform .06s, box-shadow .06s, filter .15s;
+    cursor: pointer;
+  }
+  .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 var(--edge); }
+  .btn:disabled { --face: var(--color-line); --edge: color-mix(in srgb, var(--color-line) 80%, black); color: var(--color-muted); cursor: not-allowed; }
+  .btn-blue { --face: var(--color-blue); --edge: var(--color-blue-dark); }
+  .btn-ghost { --face: var(--color-surface); --edge: var(--color-line); color: var(--color-blue); border: 2px solid var(--color-line); box-shadow: 0 4px 0 var(--color-line); }
+
+  .card {
+    border: 2px solid var(--color-line);
+    border-radius: 1rem;
+    box-shadow: 0 3px 0 var(--color-line);
+    background: var(--color-surface);
+  }
+  .card-selected { border-color: var(--color-blue); background: var(--color-blue-soft); box-shadow: 0 3px 0 var(--color-blue); }
 }
-.card-selected { border-color: var(--color-blue); background: var(--color-blue-soft); box-shadow: 0 3px 0 var(--color-blue); }
 
 @keyframes shake { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
 .shake { animation: shake .3s; }

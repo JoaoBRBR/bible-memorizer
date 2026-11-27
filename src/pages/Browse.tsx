@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { getBook, getVerses, type Book, isOldTestament, loadIndex, loadTranslation, type Translation, type TranslationInfo } from '../lib/bible'
 import { countInChapter, formatSelection } from '../lib/selection'
+import { useT } from '../lib/i18n'
 import { useSelection, useSettings } from '../store'
 
 function useTranslation() {
@@ -29,17 +30,18 @@ function useTranslation() {
 
 export default function Browse() {
   const { infos, t, error, translationId, setTranslationId } = useTranslation()
+  const tt = useT()
 
   if (error) return <p className="card p-4 text-red">⚠️ {error}</p>
-  if (!t) return <p className="text-muted">Loading…</p>
+  if (!t) return <p className="text-muted">{tt('Loading…')}</p>
 
   return (
     <div className="flex flex-col gap-4">
       <select
         value={translationId ?? ''}
         onChange={(e) => setTranslationId(e.target.value)}
-        className="card w-full bg-white p-3 font-extrabold"
-        aria-label="Translation"
+        className="card w-full bg-surface p-3 font-extrabold"
+        aria-label={tt('Translation')}
       >
         {infos.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
       </select>
@@ -53,6 +55,7 @@ export default function Browse() {
 }
 
 function Books({ t }: { t: Translation }) {
+  const tt = useT()
   const section = (title: string, books: Translation['books']) => (
     <section key={title}>
       <h2 className="mb-2 text-sm uppercase tracking-widest text-muted">{title}</h2>
@@ -65,7 +68,7 @@ function Books({ t }: { t: Translation }) {
   )
   const ot = t.books.filter((b) => isOldTestament(t, b.id))
   const nt = t.books.filter((b) => !isOldTestament(t, b.id))
-  return <div className="flex flex-col gap-6">{section('Old Testament', ot)}{section('New Testament', nt)}</div>
+  return <div className="flex flex-col gap-6">{section(tt('Old Testament'), ot)}{section(tt('New Testament'), nt)}</div>
 }
 
 /** Selection for the current book, or [] if the stored selection belongs elsewhere. */
@@ -76,18 +79,19 @@ function useBookSelection(t: Translation, bookId: string) {
 }
 
 function SelectionBar({ book, refs, onClear }: { book: Book; refs: string[]; onClear: () => void }) {
+  const tt = useT()
   const navigate = useNavigate()
   if (!refs.length) return null
   return (
     <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mx-auto max-w-2xl px-4">
-      <div className="card flex items-center justify-between gap-3 bg-white p-3">
+      <div className="card flex items-center justify-between gap-3 bg-surface p-3">
         <div className="min-w-0">
           <div className="truncate font-black">{formatSelection(book, refs)}</div>
-          <div className="text-sm text-muted">{`${refs.length} verse${refs.length > 1 ? 's' : ''} selected`}</div>
+          <div className="text-sm text-muted">{tt(refs.length === 1 ? '{n} verse selected' : '{n} verses selected', { n: refs.length })}</div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <button className="text-blue" onClick={onClear}>Clear</button>
-          <button className="btn" onClick={() => navigate('/new')}>Memorize</button>
+          <button className="text-blue" onClick={onClear}>{tt('Clear')}</button>
+          <button className="btn" onClick={() => navigate('/new')}>{tt('Memorize')}</button>
         </div>
       </div>
     </div>
@@ -95,11 +99,12 @@ function SelectionBar({ book, refs, onClear }: { book: Book; refs: string[]; onC
 }
 
 function Chapters({ t }: { t: Translation }) {
+  const tt = useT()
   const { bookId = '' } = useParams()
   const book = getBook(t, bookId)
   const { key, refs, store } = useBookSelection(t, bookId)
   const [pick, setPick] = useState(false)
-  if (!book) return <p className="text-red">Book not found.</p>
+  if (!book) return <p className="text-red">{tt('Book not found.')}</p>
 
   const chapters = book.chapters.map((verses, i) => ({ chapter: i + 1, count: verses.length }))
   const full = (c: number, n: number) => countInChapter(refs, c) === n
@@ -107,22 +112,22 @@ function Chapters({ t }: { t: Translation }) {
 
   return (
     <div className="flex flex-col gap-4 pb-28">
-      <Link to="/bible" className="text-blue">← All books</Link>
+      <Link to="/bible" className="text-blue">← {tt('All books')}</Link>
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-black">{book.name}</h1>
         <div className="flex gap-2">
           {pick && (
             <button className="btn btn-ghost !px-3 !py-2 !text-xs" onClick={() => store.setChapters(key, chapters, !allSelected)}>
-              {allSelected ? 'None' : 'All'}
+              {allSelected ? tt('None') : tt('All')}
             </button>
           )}
           <button className={`btn !px-3 !py-2 !text-xs ${pick ? '' : 'btn-blue'}`} onClick={() => setPick(!pick)}>
-            {pick ? 'Done' : 'Select chapters'}
+            {pick ? tt('Done') : tt('Select chapters')}
           </button>
         </div>
       </div>
       <p className="text-sm text-muted">
-        {pick ? 'Tap chapters to select them, for example 5, 6 and 7.' : 'Tap a chapter to read it and pick verses.'}
+        {pick ? tt('Tap chapters to select them, for example 5, 6 and 7.') : tt('Tap a chapter to read it and pick verses.')}
       </p>
       <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
         {chapters.map(({ chapter, count }) => {
@@ -145,13 +150,14 @@ function Chapters({ t }: { t: Translation }) {
 }
 
 function Verses({ t }: { t: Translation }) {
+  const tt = useT()
   const { bookId = '', chapter = '1' } = useParams()
   const book = getBook(t, bookId)
   const num = Number(chapter)
   const verses = getVerses(t, bookId, num)
   const { key, refs, store } = useBookSelection(t, bookId)
 
-  if (!book || !verses.length) return <p className="text-red">Chapter not found.</p>
+  if (!book || !verses.length) return <p className="text-red">{tt('Chapter not found.')}</p>
 
   const chosen = new Set(refs)
   const inChapter = countInChapter(refs, num)
@@ -164,7 +170,7 @@ function Verses({ t }: { t: Translation }) {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-black">{book.name} {num}</h1>
         <button className="text-blue" onClick={() => store.setChapters(key, [info], !allIn)}>
-          {allIn ? 'Deselect chapter' : 'Select chapter'}
+          {allIn ? tt('Deselect chapter') : tt('Select chapter')}
         </button>
       </div>
       <ul className="flex flex-col gap-2">

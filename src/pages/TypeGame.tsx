@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { db, newId } from '../lib/db'
+import { useT } from '../lib/i18n'
 import { initials, scoreTyping, wordsPerMinute, type Op, type TypingResult } from '../lib/typing'
 import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
 import { segmentScoresFromOps } from '../lib/segments'
@@ -38,6 +39,7 @@ function Words({ ops, side }: { ops: Op[]; side: 'typed' | 'expected' }) {
 
 export default function TypeGame() {
   const { id = '', chunkId = '' } = useParams()
+  const t = useT()
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const [typed, setTyped] = useState('')
   const [hint, setHint] = useState(false)
@@ -47,10 +49,10 @@ export default function TypeGame() {
   const goNext = useContinue(id)
   const startedAt = useRef<number | null>(null)
 
-  if (memory === undefined) return <p className="text-muted">Loading…</p>
+  if (memory === undefined) return <p className="text-muted">{t('Loading…')}</p>
   const chunk = memory?.chunks.find((c) => c.id === chunkId)
   if (!memory || !chunk) return (
-    <div className="flex flex-col gap-3"><Link to="/" className="text-blue">← Home</Link><p className="text-red">Chunk not found.</p></div>
+    <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>
   )
 
   const expected = chunk.segments.map((s) => s.text).join(' ')
@@ -86,14 +88,14 @@ export default function TypeGame() {
   return (
     <div className="flex flex-col gap-4 pb-32">
       <div className="flex items-center gap-3">
-        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label="Close">✕</Link>
+        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
         <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">
           <div className="h-full rounded-full bg-green transition-all" style={{ width: result ? `${pct}%` : typed ? '30%' : '0%' }} />
         </div>
       </div>
 
       <div>
-        <p className="text-sm uppercase tracking-widest text-muted">Type it from memory</p>
+        <p className="text-sm uppercase tracking-widest text-muted">{t('Type it from memory')}</p>
         <h1 className="text-2xl font-black">{chunk.title}</h1>
       </div>
 
@@ -106,10 +108,10 @@ export default function TypeGame() {
             autoFocus
             rows={7}
             autoCapitalize="off" autoCorrect="off" spellCheck={false}
-            placeholder="Type the passage here…"
+            placeholder={t('Type the passage here…')}
             className="card w-full resize-none p-3 text-lg font-bold focus:border-blue focus:outline-none"
           />
-          <p className="text-sm text-muted">Case, punctuation and accents don’t matter.</p>
+          <p className="text-sm text-muted">{t('Case, punctuation and accents don’t matter.')}</p>
         </>
       )}
 
@@ -117,44 +119,44 @@ export default function TypeGame() {
         <>
           <div className="flex flex-col gap-2">
             <div>
-              <h2 className="mb-1 text-sm uppercase tracking-widest text-muted">You typed</h2>
+              <h2 className="mb-1 text-sm uppercase tracking-widest text-muted">{t('You typed')}</h2>
               <div className="card p-3"><Words ops={result.ops} side="typed" /></div>
             </div>
             <div>
-              <h2 className="mb-1 text-sm uppercase tracking-widest text-muted">Correct text</h2>
+              <h2 className="mb-1 text-sm uppercase tracking-widest text-muted">{t('Correct text')}</h2>
               <div className="card p-3"><Words ops={result.ops} side="expected" /></div>
             </div>
           </div>
           <p className="text-sm text-muted">
-            <span className="rounded bg-gold/30 px-1">close</span> = small typo (half credit) ·{' '}
-            <span className="rounded bg-green-soft px-1 underline decoration-red decoration-2">underlined</span> = word you forgot
+            <span className="rounded bg-gold/30 px-1">{t('close')}</span> {t('= small typo (half credit)')} ·{' '}
+            <span className="rounded bg-green-soft px-1 underline decoration-red decoration-2">{t('underlined')}</span> {t('= word you forgot')}
           </p>
         </>
       )}
 
-      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${result ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bg-red/10') : 'border-line bg-white'}`}>
+      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${result ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bg-red/10') : 'border-line bg-surface'}`}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           {!result ? (
             <>
-              <button className="btn btn-ghost" onClick={() => { setHint(!hint); setHinted(true) }}>{hint ? 'Hide hint' : '💡 Hint'}</button>
-              <button className="btn" disabled={!typed.trim()} onClick={check}>Check</button>
+              <button className="btn btn-ghost" onClick={() => { setHint(!hint); setHinted(true) }}>{hint ? t('Hide hint') : `💡 ${t('Hint')}`}</button>
+              <button className="btn" disabled={!typed.trim()} onClick={check}>{t('Check')}</button>
             </>
           ) : (
             <>
               <div className={passed ? 'text-green-dark' : 'text-red'}>
-                <div className="text-xl font-black">{passed ? 'Great job!' : 'Keep going!'} {pct}%</div>
-                <div className="text-sm">{result.correct}/{result.expectedCount} words right{result.wpm ? ` · ${result.wpm} WPM` : ''}{hinted ? ' · hint used' : ''}{result.change === 'up' ? ' · harder next time' : result.change === 'down' ? ' · easier next time' : ''}</div>
+                <div className="text-xl font-black">{passed ? t('Great job!') : t('Keep going!')} {pct}%</div>
+                <div className="text-sm">{t('{a}/{b} words right', { a: result.correct, b: result.expectedCount })}{result.wpm ? ` · ${t('{n} WPM', { n: result.wpm })}` : ''}{hinted ? ` · ${t('hint used')}` : ''}{result.change === 'up' ? ` · ${t('harder next time')}` : result.change === 'down' ? ` · ${t('easier next time')}` : ''}</div>
               </div>
               <div className="flex gap-2">
                 {coached ? (
                   <>
-                    <Link to={`/memory/${memory.id}`} className="btn btn-ghost">Path</Link>
-                    <button className="btn" onClick={() => void goNext()}>Continue</button>
+                    <Link to={`/memory/${memory.id}`} className="btn btn-ghost">{t('Path')}</Link>
+                    <button className="btn" onClick={() => void goNext()}>{t('Continue')}</button>
                   </>
                 ) : (
                   <>
-                    <button className="btn btn-ghost" onClick={retry}>Retry</button>
-                    <Link to={`/memory/${memory.id}`} className="btn">Done</Link>
+                    <button className="btn btn-ghost" onClick={retry}>{t('Retry')}</button>
+                    <Link to={`/memory/${memory.id}`} className="btn">{t('Done')}</Link>
                   </>
                 )}
               </div>

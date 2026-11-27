@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import type { Memory } from '../lib/db'
+import { useT } from '../lib/i18n'
 import { describePlan, planFor, planNext, summarizeInfos, useChunkInfos, type ChunkInfo } from '../lib/learning'
 
 const SIZE = 88
@@ -23,33 +24,34 @@ export function startLabel(reason: 'due' | 'new' | 'practice' | undefined, anyLe
 }
 
 export default function MemoryPath({ memory }: { memory: Memory }) {
+  const t = useT()
   const navigate = useNavigate()
   const infos = useChunkInfos(memory.id)
-  if (!infos) return <p className="text-muted">Loading…</p>
+  if (!infos) return <p className="text-muted">{t('Loading…')}</p>
 
   const now = Date.now()
   const plan = planNext(infos)
   const sum = summarizeInfos(infos, now)
   const anyLearned = infos.some((i) => i.learned)
-  const label = startLabel(plan?.reason, anyLearned)
+  const label = t(startLabel(plan?.reason, anyLearned))
 
   return (
     <div className="flex flex-col gap-6 overflow-x-hidden">
       <div className="card flex flex-col gap-3 p-4">
         <div>
           <div className="flex items-baseline justify-between">
-            <span className="text-sm uppercase tracking-widest text-muted">Memorized</span>
+            <span className="text-sm uppercase tracking-widest text-muted">{t('Memorized')}</span>
             <span className="font-black text-green-dark">{pct(sum.mastery)}%</span>
           </div>
           <div className="mt-1 h-3 overflow-hidden rounded-full bg-line">
             <div className="h-full rounded-full bg-green transition-all" style={{ width: `${pct(sum.mastery)}%` }} />
           </div>
         </div>
-        <p className="text-sm text-muted">{describePlan(plan, sum.dueChunks)}</p>
+        <p className="text-sm text-muted">{describePlan(plan, sum.dueChunks, t)}</p>
         <button className="btn !py-3.5 !text-lg" disabled={!plan} onClick={() => plan && navigate(plan.url)}>▶ {label}</button>
       </div>
 
-      <p className="text-center text-sm text-muted">Tap a level to play. The games start easy and get harder as you improve.</p>
+      <p className="text-center text-sm text-muted">{t('Tap a level to play. The games start easy and get harder as you improve.')}</p>
 
       <ol className="flex flex-col items-center gap-7 pb-6">
         {infos.map((info, i) => {
@@ -60,13 +62,13 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
           return (
             <li key={info.chunkId} className="flex w-44 flex-col items-center" style={{ transform: `translateX(${offset}px)` }}>
               {isCurrent && (
-                <div className="mb-2 animate-bounce rounded-xl border-2 border-line bg-white px-3 py-1 text-sm font-black uppercase tracking-wider text-green-dark shadow-[0_2px_0_var(--color-line)]">
+                <div className="mb-2 animate-bounce rounded-xl border-2 border-line bg-surface px-3 py-1 text-sm font-black uppercase tracking-wider text-green-dark shadow-[0_2px_0_var(--color-line)]">
                   {label}
                 </div>
               )}
               <button
                 onClick={() => navigate(planFor(info).url)}
-                aria-label={`Play ${info.title}`}
+                aria-label={t('Play {title}', { title: info.title })}
                 className="relative rounded-full transition-transform active:scale-95"
                 style={{ width: SIZE, height: SIZE }}
               >
@@ -84,16 +86,16 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
                 >
                   {info.icon ?? i + 1}
                 </span>
-                {info.mastery >= MASTERED && <span className="absolute -right-1 -top-1 text-2xl" aria-label="Memorized">👑</span>}
-                {due && <span className="absolute -right-1 top-0 h-5 w-5 rounded-full border-2 border-white bg-red" aria-label="Due for review" />}
+                {info.mastery >= MASTERED && <span className="absolute -right-1 -top-1 text-2xl" aria-label={t('Memorized')}>👑</span>}
+                {due && <span className="absolute -right-1 top-0 h-5 w-5 rounded-full border-2 border-white bg-red" aria-label={t('Due for review')} />}
               </button>
               <div className="mt-3 text-center">
                 <div className="line-clamp-2 text-sm font-extrabold leading-tight">{info.title}</div>
                 <div className="mt-0.5 text-xs text-muted">
-                  {!info.learned ? 'New' : due ? <span className="text-red">Due · {pct(info.mastery)}%</span> : `${pct(info.mastery)}%`}
+                  {!info.learned ? t('New') : due ? <span className="text-red">{t('Due')} · {pct(info.mastery)}%</span> : `${pct(info.mastery)}%`}
                 </div>
-                <div className="mt-0.5 text-xs text-muted/80" title="The game the coach will start for this level">
-                  {planFor(info).variant.emoji} {planFor(info).variant.label}
+                <div className="mt-0.5 text-xs text-muted/80" title={t('The game the coach will start for this level')}>
+                  {planFor(info).variant.emoji} {t(planFor(info).variant.label)}
                 </div>
               </div>
             </li>

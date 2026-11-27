@@ -1,3 +1,4 @@
+import { identityT, type TFn } from './lang'
 import { isClose, normalize } from './typing'
 
 /** Fraction of letters hidden at each level. The last level hides everything. */
@@ -6,8 +7,8 @@ export const MAX_LEVEL = LEVELS.length - 1
 
 export type Variant = 'type' | 'letters'
 
-export const levelLabel = (level: number) =>
-  level >= MAX_LEVEL ? 'nothing shown' : `${Math.round(LEVELS[level] * 100)}% hidden`
+export const levelLabel = (level: number, t: TFn = identityT) =>
+  level >= MAX_LEVEL ? t('nothing shown') : t('{n}% hidden', { n: Math.round(LEVELS[level] * 100) })
 
 /** Stable pseudo-random number in [0, 1) from a string (FNV-1a). */
 export function hash01(s: string): number {

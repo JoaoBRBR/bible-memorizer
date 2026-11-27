@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { db, newId } from '../lib/db'
+import { useT } from '../lib/i18n'
 import { lettersScore } from '../lib/letters'
 import { initialOf } from '../lib/typing'
 import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
@@ -10,6 +11,7 @@ const PASS = 0.9
 
 export default function LettersGame() {
   const { id = '', chunkId = '' } = useParams()
+  const t = useT()
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const [peeked, setPeeked] = useState<Set<string>>(new Set())
   const [done, setDone] = useState(false)
@@ -18,10 +20,10 @@ export default function LettersGame() {
   const goNext = useContinue(id)
   const startedAt = useRef(Date.now())
 
-  if (memory === undefined) return <p className="text-muted">Loading…</p>
+  if (memory === undefined) return <p className="text-muted">{t('Loading…')}</p>
   const chunk = memory?.chunks.find((c) => c.id === chunkId)
   if (!memory || !chunk) return (
-    <div className="flex flex-col gap-3"><Link to="/" className="text-blue">← Home</Link><p className="text-red">Chunk not found.</p></div>
+    <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>
   )
 
   const verses = chunk.segments.map((s) => ({ seg: s, words: s.text.split(/\s+/).filter(Boolean) }))
@@ -59,16 +61,16 @@ export default function LettersGame() {
   return (
     <div className="flex flex-col gap-4 pb-32">
       <div className="flex items-center gap-3">
-        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label="Close">✕</Link>
+        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
         <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">
           <div className="h-full rounded-full bg-green transition-all" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
       <div>
-        <p className="text-sm uppercase tracking-widest text-muted">First letters</p>
+        <p className="text-sm uppercase tracking-widest text-muted">{t('First letters')}</p>
         <h1 className="text-2xl font-black">{chunk.title}</h1>
-        {!done && <p className="mt-1 text-sm text-muted">Say each verse out loud from the letters. Tap a word only if you’re stuck.</p>}
+        {!done && <p className="mt-1 text-sm text-muted">{t('Say each verse out loud from the letters. Tap a word only if you’re stuck.')}</p>}
       </div>
 
       <div className="flex flex-col gap-3">
@@ -84,7 +86,7 @@ export default function LettersGame() {
                   key={wi}
                   onClick={() => peek(key)}
                   disabled={done}
-                  aria-label={shown ? w : 'Reveal word'}
+                  aria-label={shown ? w : t('Reveal word')}
                   className={`mr-1.5 inline-block rounded-lg px-1.5 py-0.5 align-baseline ${
                     shown
                       ? wasPeeked ? 'bg-gold/30' : done ? '' : 'bg-green-soft'
@@ -99,34 +101,34 @@ export default function LettersGame() {
         ))}
       </div>
 
-      {done && <p className="text-sm text-muted"><span className="rounded bg-gold/30 px-1">gold</span> = words you peeked at</p>}
+      {done && <p className="text-sm text-muted"><span className="rounded bg-gold/30 px-1">{t('gold')}</span> {t('= words you peeked at')}</p>}
 
-      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${done ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bg-red/10') : 'border-line bg-white'}`}>
+      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${done ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bg-red/10') : 'border-line bg-surface'}`}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           {!done ? (
             <>
-              <div className="text-sm text-muted">{peeked.size} peek{peeked.size === 1 ? '' : 's'} · {total} words</div>
-              <button className="btn" onClick={finish}>I said it all</button>
+              <div className="text-sm text-muted">{t(peeked.size === 1 ? '{n} peek' : '{n} peeks', { n: peeked.size })} · {t('{n} words', { n: total })}</div>
+              <button className="btn" onClick={finish}>{t('I said it all')}</button>
             </>
           ) : (
             <>
               <div className={passed ? 'text-green-dark' : 'text-red'}>
-                <div className="text-xl font-black">{passed ? 'Great job!' : 'Keep going!'} {pct}%</div>
+                <div className="text-xl font-black">{passed ? t('Great job!') : t('Keep going!')} {pct}%</div>
                 <div className="text-sm">
-                  {total - peeked.size}/{total} words without peeking
-                  {change === 'up' ? ' · harder next time' : change === 'down' ? ' · easier next time' : ''}
+                  {t('{a}/{b} words without peeking', { a: total - peeked.size, b: total })}
+                  {change === 'up' ? ` · ${t('harder next time')}` : change === 'down' ? ` · ${t('easier next time')}` : ''}
                 </div>
               </div>
               <div className="flex gap-2">
                 {coached ? (
                   <>
-                    <Link to={`/memory/${memory.id}`} className="btn btn-ghost">Path</Link>
-                    <button className="btn" onClick={() => void goNext()}>Continue</button>
+                    <Link to={`/memory/${memory.id}`} className="btn btn-ghost">{t('Path')}</Link>
+                    <button className="btn" onClick={() => void goNext()}>{t('Continue')}</button>
                   </>
                 ) : (
                   <>
-                    <button className="btn btn-ghost" onClick={retry}>Retry</button>
-                    <Link to={`/memory/${memory.id}`} className="btn">Done</Link>
+                    <button className="btn btn-ghost" onClick={retry}>{t('Retry')}</button>
+                    <Link to={`/memory/${memory.id}`} className="btn">{t('Done')}</Link>
                   </>
                 )}
               </div>

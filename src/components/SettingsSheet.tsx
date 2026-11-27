@@ -1,0 +1,58 @@
+import { LANGS } from '../lib/lang'
+import { useT } from '../lib/i18n'
+import type { Theme } from '../lib/theme'
+import { useSettings } from '../store'
+
+const THEMES: { id: Theme; icon: string; label: string }[] = [
+  { id: 'light', icon: '☀️', label: 'Light' },
+  { id: 'dark', icon: '🌙', label: 'Dark' },
+  { id: 'system', icon: '🖥️', label: 'Auto' },
+]
+
+function Segmented<T extends string>({ value, options, onChange, label }: {
+  value: T
+  options: { id: T; text: string }[]
+  onChange: (v: T) => void
+  label: string
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex gap-2">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          role="radio"
+          aria-checked={o.id === value}
+          onClick={() => onChange(o.id)}
+          className={`card flex-1 px-2 py-3 text-center ${o.id === value ? 'card-selected text-blue' : ''}`}
+        >
+          {o.text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Small settings panel: interface language and theme. */
+export default function SettingsSheet({ onClose }: { onClose: () => void }) {
+  const t = useT()
+  const { lang, setLang, theme, setTheme } = useSettings()
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 sm:items-center" role="dialog" aria-modal="true" aria-label={t('Settings')}>
+      <button className="absolute inset-0 cursor-default" aria-label={t('Close')} onClick={onClose} />
+      <div className="card relative flex w-full max-w-md flex-col gap-5 rounded-b-none p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-b-2xl">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-black">⚙️ {t('Settings')}</h2>
+          <button onClick={onClose} className="text-2xl text-muted" aria-label={t('Close')}>✕</button>
+        </div>
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm uppercase tracking-widest text-muted">{t('Language')}</h3>
+          <Segmented label={t('Language')} value={lang} onChange={setLang} options={LANGS.map((l) => ({ id: l.id, text: l.label }))} />
+        </section>
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm uppercase tracking-widest text-muted">{t('Theme')}</h3>
+          <Segmented label={t('Theme')} value={theme} onChange={setTheme} options={THEMES.map((o) => ({ id: o.id, text: `${o.icon} ${t(o.label)}` }))} />
+        </section>
+      </div>
+    </div>
+  )
+}

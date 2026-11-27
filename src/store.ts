@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Variant } from './lib/fade'
+import { detectLang, type Lang } from './lib/lang'
+import type { Theme } from './lib/theme'
 import { compareRefs, refOf, type VerseRef } from './lib/selection'
 
 interface SettingsState {
@@ -9,6 +11,11 @@ interface SettingsState {
   /** Last variant used in Practice mode. */
   fadeVariant: Variant
   setFadeVariant: (v: Variant) => void
+  /** Language of the interface (not of the Bible text). */
+  lang: Lang
+  setLang: (l: Lang) => void
+  theme: Theme
+  setTheme: (t: Theme) => void
 }
 export const useSettings = create<SettingsState>()(
   persist((set) => ({
@@ -16,6 +23,10 @@ export const useSettings = create<SettingsState>()(
     setTranslationId: (translationId) => set({ translationId }),
     fadeVariant: 'type',
     setFadeVariant: (fadeVariant) => set({ fadeVariant }),
+    lang: detectLang(),
+    setLang: (lang) => set({ lang }),
+    theme: 'system',
+    setTheme: (theme) => set({ theme }),
   }), {
     name: 'memorizer-settings',
   }),

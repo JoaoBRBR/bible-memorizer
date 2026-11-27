@@ -1,4 +1,9 @@
+import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { useT } from './lib/i18n'
+import { applyTheme } from './lib/theme'
+import { useSettings } from './store'
+import Memories from './pages/Memories'
 import Home from './pages/Home'
 import Browse from './pages/Browse'
 import NewMemory from './pages/NewMemory'
@@ -14,13 +19,27 @@ const tab = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export default function App() {
+  const t = useT()
   // Game pages restart on every navigation, even to the same route (coach "Continue").
-  const { key } = useLocation()
+  const { key, pathname } = useLocation()
+  const theme = useSettings((s) => s.theme)
+  const lang = useSettings((s) => s.lang)
+
+  useEffect(() => {
+    applyTheme(theme)
+    if (theme !== 'system') return
+    const mq = matchMedia('(prefers-color-scheme: dark)')
+    const onChange = () => applyTheme('system')
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [theme])
+  useEffect(() => { document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en' }, [lang])
   return (
     <div className="mx-auto flex h-full max-w-2xl flex-col">
       <main className="flex-1 overflow-y-auto px-4 pb-6 pt-6">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/memories" element={<Memories />} />
           <Route path="/bible/*" element={<Browse />} />
           <Route path="/new" element={<NewMemory />} />
           <Route path="/memory/:id" element={<MemoryView />} />
@@ -31,9 +50,10 @@ export default function App() {
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
-      <nav className="flex gap-2 border-t-2 border-line bg-white px-3 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2">
-        <NavLink to="/" end className={tab}><span className="text-xl">🏠</span>Learn</NavLink>
-        <NavLink to="/bible" className={tab}><span className="text-xl">📖</span>Bible</NavLink>
+      <nav className="flex gap-2 border-t-2 border-line bg-surface px-3 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2">
+        <NavLink to="/" end className={tab}><span className="text-xl">🏠</span>{t('Home')}</NavLink>
+        <NavLink to="/memories" className={({ isActive }) => tab({ isActive: isActive || pathname.startsWith('/memory/') })}><span className="text-xl">📜</span>{t('Memories')}</NavLink>
+        <NavLink to="/bible" className={tab}><span className="text-xl">📖</span>{t('Bible')}</NavLink>
       </nav>
     </div>
   )

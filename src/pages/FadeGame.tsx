@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
+import { useT } from '../lib/i18n'
 import {
   LEVELS, MAX_LEVEL, emptyResult, isScorable, judgeLetters, judgeWord, levelLabel, maskWord, nextLevel, wordScore,
   type Judgement, type Variant, type WordResult,
@@ -24,6 +25,7 @@ export default function FadeGame() {
 }
 
 function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; variant: Variant }) {
+  const t = useT()
   const navigate = useNavigate()
   const setFadeVariant = useSettings((s) => s.setFadeVariant)
 
@@ -38,10 +40,10 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
   // Start at the saved level once it has loaded.
   useEffect(() => { if (progress !== undefined && level === null) setLevel(forcedLevel ?? progress?.level ?? 0) }, [progress, level, forcedLevel])
 
-  if (memory === undefined || progress === undefined || level === null) return <p className="text-muted">Loading…</p>
+  if (memory === undefined || progress === undefined || level === null) return <p className="text-muted">{t('Loading…')}</p>
   const chunk = memory?.chunks.find((c) => c.id === chunkId)
   if (!memory || !chunk) return (
-    <div className="flex flex-col gap-3"><Link to="/" className="text-blue">← Home</Link><p className="text-red">Chunk not found.</p></div>
+    <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>
   )
 
   const restart = (l: number) => { setLevel(Math.min(Math.max(l, 0), MAX_LEVEL)); setRunKey((k) => k + 1) }
@@ -69,7 +71,7 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
   return (
     <div className="flex flex-col gap-4 pb-44">
       <div className="flex items-center gap-3">
-        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label="Close">✕</Link>
+        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
         {coached ? <div className="flex-1" /> : (
         <div className="flex flex-1 rounded-xl border-2 border-line p-0.5 text-center text-sm">
           {(['type', 'letters'] as const).map((v) => (
@@ -78,7 +80,7 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
               onClick={() => navigate(`/memory/${memory.id}/fade/${chunk.id}/${v}`, { replace: true })}
               className={`flex-1 rounded-lg px-2 py-1 ${v === variant ? 'bg-blue text-white' : 'text-muted'}`}
             >
-              {v === 'type' ? 'Words' : 'First letters'}
+              {v === 'type' ? t('Words') : t('First letters')}
             </button>
           ))}
         </div>
@@ -86,16 +88,16 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
       </div>
 
       <div>
-        <p className="text-sm uppercase tracking-widest text-muted">Practice{coached ? ' · picked for you' : ''}</p>
+        <p className="text-sm uppercase tracking-widest text-muted">{t('Practice')}{coached ? ` · ${t('picked for you')}` : ''}</p>
         <h1 className="text-2xl font-black">{chunk.title}</h1>
         {coached ? (
-          <p className="mt-1 text-sm text-muted">{variant === 'type' ? 'Words' : 'First letters'} · {levelLabel(level)}</p>
+          <p className="mt-1 text-sm text-muted">{variant === 'type' ? t('Words') : t('First letters')} · {levelLabel(level, t)}</p>
         ) : (
         <div className="mt-2 flex items-center gap-2 text-sm">
-          <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level <= 0} onClick={() => restart(level - 1)} aria-label="Easier">◂</button>
-          <span className="font-extrabold text-green-dark">🌱 Level {level + 1}/{LEVELS.length}</span>
-          <span className="text-muted">· {levelLabel(level)}</span>
-          <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level >= MAX_LEVEL} onClick={() => restart(level + 1)} aria-label="Harder">▸</button>
+          <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level <= 0} onClick={() => restart(level - 1)} aria-label={t('Easier')}>◂</button>
+          <span className="font-extrabold text-green-dark">🌱 {t('Level')} {level + 1}/{LEVELS.length}</span>
+          <span className="text-muted">· {levelLabel(level, t)}</span>
+          <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level >= MAX_LEVEL} onClick={() => restart(level + 1)} aria-label={t('Harder')}>▸</button>
         </div>
         )}
       </div>
@@ -123,6 +125,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
   onFinish: (s: Summary, durationMs: number, typedChars: number) => Promise<Outcome>
   onAgain: (level: number) => void
 }) {
+  const t = useT()
   const memoryId = memory.id
   const goNext = useContinue(memoryId)
   const verses = chunk.segments.map((seg) => ({ seg, words: seg.text.split(/\s+/).filter(Boolean) }))
@@ -246,7 +249,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
       </div>
       {!finished && (
         <p className="text-sm text-muted">
-          {variant === 'type' ? 'Type each word.' : 'Type just the first letter of each word.'} Stuck? Tap the highlighted block to see it.
+          {variant === 'type' ? t('Type each word.') : t('Type just the first letter of each word.')} {t('Stuck? Tap the highlighted block to see it.')}
         </p>
       )}
 
@@ -273,7 +276,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
                     ref={isCurrent ? (el) => { activeRef.current = el } : undefined}
                     onClick={isCurrent ? reveal : undefined}
                     disabled={!isCurrent}
-                    aria-label={isCurrent ? 'Show this word' : 'Hidden word'}
+                    aria-label={isCurrent ? t('Show this word') : t('Hidden word')}
                     style={{ minWidth: hideAll ? '2.2rem' : `${Math.max(w.length, 2)}ch` }}
                     className={`mr-1.5 inline-block rounded-lg border-2 px-1.5 text-center tracking-wider ${
                       !isCurrent
@@ -292,10 +295,10 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
         })}
       </div>
 
-      {finished && <p className="text-sm text-muted"><span className="rounded bg-gold/30 px-1">gold</span> = words you had to be shown</p>}
+      {finished && <p className="text-sm text-muted"><span className="rounded bg-gold/30 px-1">{t('gold')}</span> {t('= words you had to be shown')}</p>}
 
       <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
-        finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bg-red/10') : 'border-line bg-white'}`}>
+        finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bg-red/10') : 'border-line bg-surface'}`}>
         <div className="mx-auto flex max-w-2xl items-center gap-3">
           {!finished ? (
             <>
@@ -307,35 +310,35 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
                 autoFocus
                 autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false}
                 enterKeyHint="go"
-                placeholder={variant === 'type' ? 'Type the word…' : 'Type the first letter…'}
-                aria-label="Your answer"
+                placeholder={variant === 'type' ? t('Type the word…') : t('Type the first letter…')}
+                aria-label={t('Your answer')}
                 className={`card min-w-0 flex-1 p-3 text-lg font-bold focus:outline-none ${shake ? 'shake !border-red' : 'focus:border-blue'}`}
               />
-              <button className="btn btn-ghost shrink-0" onClick={reveal}>👁 Show</button>
+              <button className="btn btn-ghost shrink-0" onClick={reveal}>👁 {t('Show')}</button>
             </>
           ) : summary && outcome ? (
             <>
               <div className={`min-w-0 ${passed ? 'text-green-dark' : 'text-red'}`}>
                 <div className="text-xl font-black">
-                  {outcome.change === 'up' ? '🌱 Level up!' : passed ? 'Great job!' : 'Keep going!'} {pct}%
+                  {outcome.change === 'up' ? `🌱 ${t('Level up!')}` : passed ? t('Great job!') : t('Keep going!')} {pct}%
                 </div>
                 <div className="text-sm">
-                  {summary.perfect}/{summary.total} first try
-                  {summary.revealed ? ` · ${summary.revealed} shown` : ''}
-                  {outcome.change === 'down' ? ' · easier next time' : ''}
-                  {outcome.change === 'up' ? (coached ? ' · harder next time' : ` · next: ${levelLabel(outcome.level)}`) : ''}
+                  {t('{a}/{b} first try', { a: summary.perfect, b: summary.total })}
+                  {summary.revealed ? ` · ${t('{n} shown', { n: summary.revealed })}` : ''}
+                  {outcome.change === 'down' ? ` · ${t('easier next time')}` : ''}
+                  {outcome.change === 'up' ? (coached ? ` · ${t('harder next time')}` : ` · ${t('next: {level}', { level: levelLabel(outcome.level, t) })}`) : ''}
                 </div>
               </div>
               <div className="flex shrink-0 gap-2">
                 {coached ? (
                   <>
-                    <Link to={`/memory/${memoryId}`} className="btn btn-ghost">Path</Link>
-                    <button className="btn" onClick={() => void goNext()}>Continue</button>
+                    <Link to={`/memory/${memoryId}`} className="btn btn-ghost">{t('Path')}</Link>
+                    <button className="btn" onClick={() => void goNext()}>{t('Continue')}</button>
                   </>
                 ) : (
                   <>
-                    <button className="btn btn-ghost" onClick={() => onAgain(outcome.level)}>Again</button>
-                    <Link to={`/memory/${memoryId}`} className="btn">Done</Link>
+                    <button className="btn btn-ghost" onClick={() => onAgain(outcome.level)}>{t('Again')}</button>
+                    <Link to={`/memory/${memoryId}`} className="btn">{t('Done')}</Link>
                   </>
                 )}
               </div>

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { advanceStage, pickTarget, stageToPlay, stageUrl, tierOf, variantFor, type Candidate, type GameKind, type Reason, type Variant } from './coach'
 import { db, type CardRecord, type CoachState, type Memory } from './db'
+import { identityT, type TFn } from './lang'
 import type { SegmentScore } from './segments'
 import { mastery, ratingFor, retrievability, reviewCard } from './srs'
 
@@ -109,11 +110,11 @@ export async function loadPlan(memoryId?: string): Promise<Plan | null> {
 }
 
 /** Summary line for a start button. */
-export function describePlan(plan: Plan | null, dueChunks: number): string {
-  if (!plan) return 'Nothing to learn yet'
-  if (plan.reason === 'due') return dueChunks > 1 ? `${dueChunks} chunks to review` : '1 chunk to review'
-  if (plan.reason === 'new') return `Learn: ${plan.info.title}`
-  return 'Nothing due. Strengthen the weakest part'
+export function describePlan(plan: Plan | null, dueChunks: number, t: TFn = identityT): string {
+  if (!plan) return t('Nothing to learn yet')
+  if (plan.reason === 'due') return dueChunks > 1 ? t('{n} chunks to review', { n: dueChunks }) : t('1 chunk to review')
+  if (plan.reason === 'new') return t('Learn: {title}', { title: plan.info.title })
+  return t('Nothing due. Strengthen the weakest part')
 }
 
 /** Coach info from the URL of a game page (`?coach=1&stage=3&level=2`). */

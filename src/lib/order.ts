@@ -1,4 +1,5 @@
 import { hash01, isScorable } from './fade'
+import { identityT, type TFn } from './lang'
 import { normalize } from './typing'
 
 /** Extra (wrong) words mixed into the bank at each level. Only the last two levels have any. */
@@ -43,7 +44,7 @@ const LEVEL_LABELS = [
   '5 gaps per verse', '8 gaps per verse', 'half of each verse', 'most of each verse',
   'whole verses · 2 extra words', 'whole verses · 4 extra words',
 ] as const
-export const orderLevelLabel = (level: number) => LEVEL_LABELS[Math.min(Math.max(level, 0), ORDER_MAX)]
+export const orderLevelLabel = (level: number, t: TFn = identityT) => t(LEVEL_LABELS[Math.min(Math.max(level, 0), ORDER_MAX)])
 
 /** Fisher-Yates shuffle; returns a new array. */
 export function shuffle<T>(items: readonly T[], rng: () => number = Math.random): T[] {

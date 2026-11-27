@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useCoachParams, useContinue, recordPlay } from '../lib/learning'
 import type { SegmentScore } from '../lib/segments'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
+import { useT } from '../lib/i18n'
 import { isScorable, nextLevel } from '../lib/fade'
 import {
   DECOY_COUNTS, ORDER_MAX, orderGapCount, orderLevelLabel, pickDecoys, pickVerseGaps, runScore, shuffleUnsolved, verseScore,
@@ -36,6 +37,7 @@ export default function OrderGame() {
 }
 
 function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
+  const t = useT()
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const progress = useLiveQuery(() => db.progress.get(`${chunkId}:order`).then((p) => p ?? null), [chunkId])
   const { coached, stage, forcedLevel } = useCoachParams()
@@ -46,10 +48,10 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
     if (progress !== undefined && level === null) setLevel(forcedLevel ?? progress?.level ?? 0)
   }, [progress, level, forcedLevel])
 
-  if (memory === undefined || progress === undefined || level === null) return <p className="text-muted">Loading…</p>
+  if (memory === undefined || progress === undefined || level === null) return <p className="text-muted">{t('Loading…')}</p>
   const chunk = memory?.chunks.find((c) => c.id === chunkId)
   if (!memory || !chunk) return (
-    <div className="flex flex-col gap-3"><Link to="/" className="text-blue">← Home</Link><p className="text-red">Chunk not found.</p></div>
+    <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>
   )
 
   const restart = (l: number) => { setLevel(Math.min(Math.max(l, 0), ORDER_MAX)); setRunKey((k) => k + 1) }
@@ -76,19 +78,19 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
   return (
     <div className="flex flex-col gap-4 pb-44">
       <div className="flex items-center gap-3">
-        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label="Close">✕</Link>
-        <p className="text-sm uppercase tracking-widest text-muted">Word order</p>
+        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
+        <p className="text-sm uppercase tracking-widest text-muted">{t('Word order')}</p>
       </div>
       <div>
         <h1 className="text-2xl font-black">{chunk.title}</h1>
         {coached ? (
-          <p className="mt-1 text-sm text-muted">Picked for you · {orderLevelLabel(level)}</p>
+          <p className="mt-1 text-sm text-muted">{t('Picked for you')} · {orderLevelLabel(level, t)}</p>
         ) : (
         <div className="mt-2 flex items-center gap-2 text-sm">
-          <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level <= 0} onClick={() => restart(level - 1)} aria-label="Easier">◂</button>
-          <span className="font-extrabold text-green-dark">🌱 Level {level + 1}/{DECOY_COUNTS.length}</span>
-          <span className="text-muted">· {orderLevelLabel(level)}</span>
-          <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level >= ORDER_MAX} onClick={() => restart(level + 1)} aria-label="Harder">▸</button>
+          <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level <= 0} onClick={() => restart(level - 1)} aria-label={t('Easier')}>◂</button>
+          <span className="font-extrabold text-green-dark">🌱 {t('Level')} {level + 1}/{DECOY_COUNTS.length}</span>
+          <span className="text-muted">· {orderLevelLabel(level, t)}</span>
+          <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level >= ORDER_MAX} onClick={() => restart(level + 1)} aria-label={t('Harder')}>▸</button>
         </div>
         )}
       </div>
@@ -105,6 +107,7 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
   onFinish: (s: Summary, durationMs: number) => Promise<Outcome>
   onAgain: (level: number) => void
 }) {
+  const t = useT()
   const verses = chunk.segments.map((seg) => ({ seg, words: seg.text.split(/\s+/).filter(isScorable) }))
   const pool = memory.chunks.flatMap((c) => c.segments.flatMap((s) => s.text.split(/\s+/)))
 
@@ -239,7 +242,7 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
       <div className="h-3 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full bg-green transition-all" style={{ width: `${progressPct}%` }} />
       </div>
-      {!finished && <p className="text-sm text-muted">Fill the gaps with the missing words, in the right places. The verse checks itself when the last gap is filled. Tap a placed word to take it back. Hints and Show cost points and bring the verse back sooner.</p>}
+      {!finished && <p className="text-sm text-muted">{t('Fill the gaps with the missing words, in the right places. The verse checks itself when the last gap is filled. Tap a placed word to take it back. Hints and Show cost points and bring the verse back sooner.')}</p>}
 
       <div className="flex flex-col gap-3">
         {verses.map(({ seg }, i) => {
@@ -249,7 +252,7 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
             return (
               <div key={seg.id} className={`card bg-snow p-3 leading-8 text-muted ${weakIds.has(seg.id) ? '!border-gold' : ''}`}>
                 <sup className="mr-2 font-black text-blue">{seg.chapter}:{seg.verse}</sup>{seg.text}
-                {weakIds.has(seg.id) && <span className="ml-2 text-sm" title="You needed help here: it will come back sooner">💡</span>}
+                {weakIds.has(seg.id) && <span className="ml-2 text-sm" title={t('You needed help here: it will come back sooner')}>💡</span>}
               </div>
             )
           }
@@ -265,7 +268,7 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
                     return (
                       <span
                         key={wi}
-                        aria-label="Gap"
+                        aria-label={t('Gap')}
                         className={`inline-block h-11 min-w-16 rounded-xl border-2 border-dashed ${wi === nextEmpty ? 'border-blue bg-blue-soft' : 'border-line bg-snow'}`}
                       />
                     )
@@ -305,45 +308,45 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
         finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bg-red/10')
         : round.status === 'correct' ? 'border-green-soft bg-green-soft'
         : round.status === 'wrong' ? 'border-red/20 bg-red/10'
-        : 'border-line bg-white'}`}>
+        : 'border-line bg-surface'}`}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           {finished && summary && outcome ? (
             <>
               <div className={`min-w-0 ${passed ? 'text-green-dark' : 'text-red'}`}>
-                <div className="text-xl font-black">{outcome.change === 'up' ? '🌱 Level up!' : passed ? 'Great job!' : 'Keep going!'} {pct}%</div>
+                <div className="text-xl font-black">{outcome.change === 'up' ? `🌱 ${t('Level up!')}` : passed ? t('Great job!') : t('Keep going!')} {pct}%</div>
                 <div className="text-sm">
-                  {summary.verses} verse{summary.verses > 1 ? 's' : ''}
-                  {summary.hints ? ` · ${summary.hints} hint${summary.hints > 1 ? 's' : ''}` : ''}
-                  {summary.shown ? ` · ${summary.shown} shown` : ''}
-                  {outcome.change === 'down' ? ' · easier next time' : ''}
-                  {outcome.change === 'up' ? (coached ? ' · harder next time' : ` · next: ${orderLevelLabel(outcome.level)}`) : ''}
+                  {t(summary.verses === 1 ? '{n} verse' : '{n} verses', { n: summary.verses })}
+                  {summary.hints ? ` · ${t(summary.hints === 1 ? '{n} hint' : '{n} hints', { n: summary.hints })}` : ''}
+                  {summary.shown ? ` · ${t('{n} shown', { n: summary.shown })}` : ''}
+                  {outcome.change === 'down' ? ` · ${t('easier next time')}` : ''}
+                  {outcome.change === 'up' ? (coached ? ` · ${t('harder next time')}` : ` · ${t('next: {level}', { level: orderLevelLabel(outcome.level, t) })}`) : ''}
                 </div>
               </div>
               <div className="flex shrink-0 gap-2">
                 {coached ? (
                   <>
-                    <Link to={`/memory/${memory.id}`} className="btn btn-ghost">Path</Link>
-                    <button className="btn" onClick={() => void goNext()}>Continue</button>
+                    <Link to={`/memory/${memory.id}`} className="btn btn-ghost">{t('Path')}</Link>
+                    <button className="btn" onClick={() => void goNext()}>{t('Continue')}</button>
                   </>
                 ) : (
                   <>
-                    <button className="btn btn-ghost" onClick={() => onAgain(outcome.level)}>Again</button>
-                    <Link to={`/memory/${memory.id}`} className="btn">Done</Link>
+                    <button className="btn btn-ghost" onClick={() => onAgain(outcome.level)}>{t('Again')}</button>
+                    <Link to={`/memory/${memory.id}`} className="btn">{t('Done')}</Link>
                   </>
                 )}
               </div>
             </>
           ) : round.status === 'correct' ? (
             <>
-              <div className="text-xl font-black text-green-dark">{round.shown ? 'Here it is' : round.hints ? 'Done (with help)' : 'Correct!'}</div>
-              <button className="btn" onClick={next}>{vi + 1 < verses.length ? 'Continue' : 'Finish'}</button>
+              <div className="text-xl font-black text-green-dark">{round.shown ? t('Here it is') : round.hints ? t('Done (with help)') : t('Correct!')}</div>
+              <button className="btn" onClick={next}>{vi + 1 < verses.length ? t('Continue') : t('Finish')}</button>
             </>
           ) : (
             <>
-              <button className="btn btn-ghost !px-3 !py-2 !text-xs" onClick={show}>👁 Show</button>
+              <button className="btn btn-ghost !px-3 !py-2 !text-xs" onClick={show}>👁 {t('Show')}</button>
               <div className="flex items-center gap-3">
-                {round.status === 'wrong' && <span className="text-sm font-black text-red">Not quite: fix the red words</span>}
-                <button className="btn btn-blue" onClick={hint}>💡 Hint</button>
+                {round.status === 'wrong' && <span className="text-sm font-black text-red">{t('Not quite: fix the red words')}</span>}
+                <button className="btn btn-blue" onClick={hint}>💡 {t('Hint')}</button>
               </div>
             </>
           )}

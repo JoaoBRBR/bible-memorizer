@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useT } from '../lib/i18n'
 
 export const ICONS = [
   '📖', '🙏', '✝️', '🕊️', '🌱', '🌿', '🌳', '🌾', '🍇', '🍞', '🐑', '🦅',
@@ -13,6 +14,7 @@ export default function IconPicker({ value, onChange, size = 'md' }: {
   onChange: (icon: string | undefined) => void
   size?: 'sm' | 'md'
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const pick = (icon: string | undefined) => { onChange(icon); setOpen(false) }
   return (
@@ -20,16 +22,16 @@ export default function IconPicker({ value, onChange, size = 'md' }: {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        aria-label="Choose an icon"
+        aria-label={t('Choose an icon')}
         aria-expanded={open}
-        className={`card flex items-center justify-center bg-white ${size === 'sm' ? 'h-9 w-9 text-lg' : 'h-11 w-11 text-2xl'}`}
+        className={`card flex items-center justify-center bg-surface ${size === 'sm' ? 'h-9 w-9 text-lg' : 'h-11 w-11 text-2xl'}`}
       >
         {value ?? <span className="text-base text-muted">🙂＋</span>}
       </button>
       {open && (
         <>
-          <button type="button" aria-label="Close" className="fixed inset-0 z-20 cursor-default" onClick={() => setOpen(false)} />
-          <div className="card absolute left-0 top-full z-30 mt-2 w-[19rem] max-w-[85vw] bg-white p-2">
+          <button type="button" aria-label={t('Close')} className="fixed inset-0 z-20 cursor-default" onClick={() => setOpen(false)} />
+          <div className="card absolute left-0 top-full z-30 mt-2 w-[19rem] max-w-[85vw] bg-surface p-2">
             <div className="grid grid-cols-6 gap-1">
               {ICONS.map((icon) => (
                 <button
@@ -44,7 +46,7 @@ export default function IconPicker({ value, onChange, size = 'md' }: {
             </div>
             {value && (
               <button type="button" onClick={() => pick(undefined)} className="mt-2 w-full rounded-xl py-1.5 text-sm text-red hover:bg-snow">
-                Remove icon
+                {t('Remove icon')}
               </button>
             )}
           </div>

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useCoachParams, useContinue, recordPlay } from '../lib/learning'
 import type { SegmentScore } from '../lib/segments'
-import { db, newId, type Chunk, type Memory } from '../lib/db'
+import { db, newId, type Chunk, type MarkRecord, type Memory } from '../lib/db'
+import { afterOrderVerse, markedIndices, saveMarks, useMarks } from '../lib/marks'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
 import Tip from '../components/Tip'
@@ -43,6 +44,7 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
   const t = useT()
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const progress = useLiveQuery(() => db.progress.get(`${chunkId}:order`).then((p) => p ?? null), [chunkId])
+  const marks = useMarks(id)
   const { coached: coachedParam, retry, only, stage, forcedLevel } = useCoachParams()
   const coached = coachedParam || retry
   const [level, setLevel] = useState<number | null>(null)
@@ -52,7 +54,7 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
     if (progress !== undefined && level === null) setLevel(forcedLevel ?? progress?.level ?? 0)
   }, [progress, level, forcedLevel])
 
-  if (memory === undefined || progress === undefined || level === null) return <p className="text-muted">{t('Loading…')}</p>
+  if (memory === undefined || progress === undefined || marks === undefined || level === null) return <p className="text-muted">{t('Loading…')}</p>
   const rawChunk = memory?.chunks.find((c) => c.id === chunkId)
   const chunk = rawChunk && restrictChunk(rawChunk, only)
   if (!memory || !chunk) return (
@@ -101,16 +103,20 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
         </div>
         )}
       </div>
-      <Run key={`${level}:${runKey}`} memory={memory} chunk={chunk} level={level} coached={coached} onFinish={onFinish} onAgain={restart} />
+      <Run key={`${level}:${runKey}`} memory={memory} chunk={chunk} level={level} coached={coached} marks={marks} trackMarks={!retry} onFinish={onFinish} onAgain={restart} />
     </div>
   )
 }
 
-function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
+function Run({ memory, chunk, level, coached, marks, trackMarks, onFinish, onAgain }: {
   memory: Memory
   chunk: Chunk
   level: number
   coached: boolean
+  /** Words the user marked as missed: they become gaps first. */
+  marks: Map<string, MarkRecord>
+  /** Perfect rounds slowly forgive marks; a retry shouldn't count. */
+  trackMarks: boolean
   onFinish: (s: Summary, durationMs: number) => Promise<Outcome>
   onAgain: (level: number) => void
 }) {
@@ -120,7 +126,7 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
 
   const makeRound = (vi: number): Round => {
     const words = verses[vi].words
-    const gapIdx = pickVerseGaps(words, orderGapCount(level, words.length), `${chunk.id}:${vi}`)
+    const gapIdx = pickVerseGaps(words, orderGapCount(level, words.length), `${chunk.id}:${vi}`, markedIndices(marks.get(verses[vi].seg.id)))
     const real: Chip[] = gapIdx.map((wi) => ({ id: `${vi}:${wi}`, text: words[wi], decoy: false }))
     const decoys: Chip[] = pickDecoys(pool, words, DECOY_COUNTS[level]).map((text, i) => ({ id: `${vi}:d${i}`, text, decoy: true }))
     const chips = [...real, ...decoys]
@@ -145,6 +151,7 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
   useEffect(() => { cardRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, [vi])
 
   const gapIdx = round.gapIdx
+  const focus = markedIndices(marks.get(verses[vi]?.seg.id ?? ''))
   const slotOf = (cid: string) => gapIdx.find((wi) => round.filled[wi] === cid)
   const isRight = (wi: number, filled: Record<number, string> = round.filled) => {
     const cid = filled[wi]
@@ -208,6 +215,11 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
     }
     const all = [...done, entry]
     setDone(all)
+    const rec = marks.get(entry.segId)
+    if (trackMarks && rec) {
+      const perfect = score === 1 && !round.shown && round.hints === 0
+      void saveMarks(memory.id, entry.segId, afterOrderVerse(rec.words, gapIdx, perfect))
+    }
     if (vi + 1 < verses.length) {
       setVi(vi + 1)
       setRound(makeRound(vi + 1))
@@ -276,7 +288,7 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
                       <span
                         key={wi}
                         aria-label={t('Gap')}
-                        className={`inline-block h-11 min-w-16 rounded-xl border-2 border-dashed ${wi === nextEmpty ? 'border-blue bg-blue-soft' : 'border-line bg-snow'}`}
+                        className={`inline-block h-11 min-w-16 rounded-xl border-2 border-dashed ${wi === nextEmpty ? 'border-blue bg-blue-soft' : focus.includes(wi) ? 'border-gold bg-snow' : 'border-line bg-snow'}`}
                       />
                     )
                   }

@@ -59,12 +59,13 @@ export function versesToReset(before: Chunk[], after: Chunk[]): string[] {
 
 /** Save the reorganised chunks, restarting only the verses `versesToReset` names. Returns how many restarted. */
 export async function commitChunks(memoryId: string, after: Chunk[]): Promise<number> {
-  return db.transaction('rw', [db.memories, db.cards, db.coach, db.progress], async () => {
+  return db.transaction('rw', [db.memories, db.cards, db.coach, db.progress, db.marks], async () => {
     const memory = await db.memories.get(memoryId)
     if (!memory) return 0
     const reset = versesToReset(memory.chunks, after)
     await db.memories.put({ ...memory, chunks: after, updatedAt: Date.now() })
     await db.cards.bulkDelete(reset)
+    await db.marks.bulkDelete(reset) // marked word positions belong to the old text
     const kept = new Set(after.map((c) => c.id))
     const gone = memory.chunks.map((c) => c.id).filter((id) => !kept.has(id))
     for (const id of gone) {

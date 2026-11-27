@@ -28,11 +28,13 @@ export function orderGapCount(level: number, words: number): number {
 
 /**
  * Which words of a verse are gaps (indices into `words`). Nested: raising `count` only ever adds
- * gaps, so a word that was a gap stays a gap at higher levels.
+ * gaps, so a word that was a gap stays a gap at higher levels. Words in `focus` (ones the user
+ * marked as missed) are always chosen first.
  */
-export function pickVerseGaps(words: string[], count: number, seed: string): number[] {
+export function pickVerseGaps(words: string[], count: number, seed: string, focus: number[] = []): number[] {
+  const marked = new Set(focus)
   return words
-    .map((w, wi) => ({ w, wi, rank: hash01(`${seed}:${wi}`) }))
+    .map((w, wi) => ({ w, wi, rank: hash01(`${seed}:${wi}`) - (marked.has(wi) ? 2 : 0) }))
     .filter((x) => isScorable(x.w))
     .sort((a, b) => a.rank - b.rank || a.wi - b.wi)
     .slice(0, Math.max(0, count))

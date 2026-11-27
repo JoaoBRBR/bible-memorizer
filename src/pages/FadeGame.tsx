@@ -12,6 +12,7 @@ import {
 } from '../lib/fade'
 import { wordsPerMinute } from '../lib/typing'
 import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
+import { markedIndices, useMarks } from '../lib/marks'
 import type { SegmentScore } from '../lib/segments'
 import { useSettings } from '../store'
 
@@ -136,6 +137,9 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
   const memoryId = memory.id
   const goNext = useContinue(memoryId)
   const verses = chunk.segments.map((seg) => ({ seg, words: seg.text.split(/\s+/).filter(Boolean) }))
+  const marks = useMarks(memory.id)
+  // Position of each word among the scorable ones, to match the words the user marked as missed.
+  const scorableAt = verses.map(({ words }) => { let n = 0; return words.map((w) => (isScorable(w) ? n++ : -1)) })
 
   const firstFrom = (v: number, w: number): [number, number] | null => {
     for (let vi = v; vi < verses.length; vi++)
@@ -276,7 +280,8 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
                     <span key={wi} className={`mr-1.5 inline-block rounded-lg px-1 ${res?.revealed ? 'bg-gold/30' : ''}`}>{w}</span>
                   )
                 }
-                const label = hideAll ? ' ' : maskWord(w, level, `${chunk.id}:${vi}:${wi}`)
+                const missed = markedIndices(marks?.get(seg.id)).includes(scorableAt[vi][wi])
+                const label = hideAll ? ' ' : maskWord(w, missed ? Math.min(level + 2, MAX_LEVEL) : level, `${chunk.id}:${vi}:${wi}`)
                 return (
                   <button
                     key={wi}

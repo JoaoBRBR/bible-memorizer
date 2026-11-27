@@ -107,12 +107,13 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
 
   const remove = async () => {
     if (!confirm(t('Delete "{title}"? This cannot be undone.', { title: memory.title }))) return
-    await db.transaction('rw', [db.memories, db.attempts, db.progress, db.cards, db.coach], async () => {
+    await db.transaction('rw', [db.memories, db.attempts, db.progress, db.cards, db.coach, db.marks], async () => {
       await db.memories.delete(id)
       await db.attempts.where('memoryId').equals(id).delete()
       await db.progress.where('memoryId').equals(id).delete()
       await db.cards.where('memoryId').equals(id).delete()
       await db.coach.where('memoryId').equals(id).delete()
+      await db.marks.where('memoryId').equals(id).delete()
     })
     onDeleted()
   }
@@ -196,6 +197,7 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
                         <Link to={`/memory/${memory.id}/order/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔀 {t('Word order')}</Link>
                         <Link to={`/memory/${memory.id}/letters/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔤 {t('First letters')}</Link>
                         <Link to={`/memory/${memory.id}/type/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">⌨ {t('Type it')}</Link>
+                        <Link to={`/memory/${memory.id}/recite/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🗣️ {t('Recite')}</Link>
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-green-dark">
                         {info && <span title={t('How well this chunk is memorized')}>🧠 {Math.round(info.mastery * 100)}%</span>}

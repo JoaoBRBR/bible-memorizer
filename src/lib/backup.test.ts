@@ -9,7 +9,7 @@ const memory = (id: string): Memory => ({
   id, title: `Memory ${id}`, translationId: 'x', translationName: 'X', bookId: 'MAT', bookName: 'Mat', createdAt: 0, updatedAt: 1,
   chunks: [{ id: `${id}-c`, title: 'One', segments: [seg(`${id}-s1`, 1)] }],
 })
-const clear = () => Promise.all([db.memories.clear(), db.attempts.clear(), db.progress.clear(), db.cards.clear(), db.coach.clear()])
+const clear = () => Promise.all([db.memories.clear(), db.attempts.clear(), db.progress.clear(), db.cards.clear(), db.coach.clear(), db.marks.clear()])
 
 beforeEach(clear)
 
@@ -27,6 +27,22 @@ describe('backup', () => {
     expect(await db.cards.count()).toBe(1)
     expect((await db.coach.get('a-c'))?.stage).toBe(1)
     expect(await exportBackup()).toEqual({ ...backup, exportedAt: expect.any(Number) })
+  })
+
+  it('keeps the words marked as missed, and accepts older files without marks', async () => {
+    await db.memories.add(memory('a'))
+    await db.marks.add({ id: 'a-s1', memoryId: 'a', words: [{ i: 2, ok: 1 }], updatedAt: 5 })
+    const backup = JSON.parse(JSON.stringify(await exportBackup()))
+    await clear()
+    const v = validateBackup(backup)
+    if (v.ok) await importBackup(v.backup)
+    expect((await db.marks.get('a-s1'))?.words).toEqual([{ i: 2, ok: 1 }])
+
+    const { marks: _omit, ...old } = backup
+    const vOld = validateBackup(old)
+    expect(vOld.ok).toBe(true)
+    if (vOld.ok) await importBackup(vOld.backup)
+    expect(await db.marks.count()).toBe(0)
   })
 
   it('import replaces what is on the device', async () => {

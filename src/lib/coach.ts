@@ -1,6 +1,6 @@
 import type { Tier } from './srs'
 
-export type GameKind = 'order' | 'fade-letters' | 'fade-type' | 'type' | 'letters'
+export type GameKind = 'order' | 'fade-letters' | 'fade-type' | 'type' | 'letters' | 'recite'
 
 /** One way of practising at a given difficulty. */
 export interface Variant { game: GameKind; level: number; label: string; emoji: string }
@@ -30,6 +30,7 @@ export const BANDS: Variant[][] = [
     { game: 'order', level: 3, label: 'Word order · most of the verse', emoji: '🔀' },
     { game: 'fade-letters', level: 3, label: 'Practice · first letters', emoji: '✍️' },
     { game: 'fade-type', level: 2, label: 'Practice · type the words', emoji: '⌨️' },
+    { game: 'recite', level: 0, label: 'Recite · from the first words', emoji: '🗣️' },
   ],
   [
     { game: 'order', level: 4, label: 'Word order · whole verses', emoji: '🔀' },
@@ -40,11 +41,13 @@ export const BANDS: Variant[][] = [
     { game: 'order', level: 5, label: 'Word order · with extra words', emoji: '🔀' },
     { game: 'fade-letters', level: 5, label: 'Practice · nothing shown', emoji: '✍️' },
     { game: 'fade-type', level: 4, label: 'Practice · type the words', emoji: '⌨️' },
+    { game: 'recite', level: 1, label: 'Recite · from the first word', emoji: '🗣️' },
   ],
   [ // from memory
     { game: 'fade-type', level: 5, label: 'Practice · type from memory', emoji: '⌨️' },
     { game: 'type', level: 0, label: 'Type it · free recall', emoji: '📝' },
     { game: 'fade-letters', level: 5, label: 'Practice · first letters from memory', emoji: '✍️' },
+    { game: 'recite', level: 2, label: 'Recite · from the reference', emoji: '🗣️' },
   ],
 ]
 export const MAX_STAGE = BANDS.length - 1
@@ -62,6 +65,7 @@ export function tierOf(game: GameKind, level: number): Tier {
   switch (game) {
     case 'order': return 1
     case 'letters': return 2
+    case 'recite': return 3 // free recall, but you grade yourself
     case 'type': return 3
     case 'fade-letters':
     case 'fade-type': return level >= 4 ? 3 : 2
@@ -102,6 +106,7 @@ export function stageUrl(memoryId: string, chunkId: string, stage: number, plays
     case 'fade-type': return `/memory/${memoryId}/fade/${chunkId}/type${q}`
     case 'type': return `/memory/${memoryId}/type/${chunkId}${q}`
     case 'letters': return `/memory/${memoryId}/letters/${chunkId}${q}`
+    case 'recite': return `/memory/${memoryId}/recite/${chunkId}${q}`
   }
 }
 

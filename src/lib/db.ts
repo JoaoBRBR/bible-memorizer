@@ -29,7 +29,7 @@ export interface Attempt {
   id: string
   memoryId: string
   chunkId: string
-  game: 'type' | 'letters' | 'fade-type' | 'fade-letters' | 'order'
+  game: 'type' | 'letters' | 'fade-type' | 'fade-letters' | 'order' | 'recite'
   accuracy: number // 0..1
   wpm: number
   durationMs: number
@@ -72,12 +72,22 @@ export interface ChunkProgress {
   updatedAt: number
 }
 
+/** Words of a verse the user marked as "I missed these". Games give them extra attention. */
+export interface MarkRecord {
+  id: string // segment id
+  memoryId: string
+  /** `i` indexes the verse's words (punctuation-only tokens skipped); `ok` counts perfect rounds since. */
+  words: { i: number; ok: number }[]
+  updatedAt: number
+}
+
 class MemorizerDB extends Dexie {
   memories!: Table<Memory, string>
   attempts!: Table<Attempt, string>
   progress!: Table<ChunkProgress, string>
   cards!: Table<CardRecord, string>
   coach!: Table<CoachState, string>
+  marks!: Table<MarkRecord, string>
   constructor() {
     super('memorizer')
     this.version(1).stores({ memories: 'id, updatedAt' })
@@ -86,6 +96,10 @@ class MemorizerDB extends Dexie {
     this.version(4).stores({
       memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at', progress: 'id, memoryId',
       cards: 'id, memoryId, chunkId, due', coach: 'id, memoryId',
+    })
+    this.version(5).stores({
+      memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at', progress: 'id, memoryId',
+      cards: 'id, memoryId, chunkId, due', coach: 'id, memoryId', marks: 'id, memoryId',
     })
   }
 }

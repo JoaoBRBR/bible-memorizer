@@ -47,6 +47,8 @@ body {
 
 /* Component classes live in the components layer, so Tailwind utilities (bg-*, rounded-*, ...) can override them. */
 @layer components {
+  /* Opaque tint: a translucent bar lets the bottom nav show through behind the text. */
+  .bar-bad { background-color: color-mix(in srgb, var(--color-red) 10%, var(--color-surface)); }
   /* Chunky "Duolingo" button: flat colour with a thick bottom edge that squashes on press. */
   .btn {
     --face: var(--color-green);

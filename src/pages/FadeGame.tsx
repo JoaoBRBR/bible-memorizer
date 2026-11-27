@@ -298,7 +298,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
       {finished && <p className="text-sm text-muted"><span className="rounded bg-gold/30 px-1">{t('gold')}</span> {t('= words you had to be shown')}</p>}
 
       <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
-        finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bg-red/10') : 'border-line bg-surface'}`}>
+        finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : 'border-line bg-surface'}`}>
         <div className="mx-auto flex max-w-2xl items-center gap-3">
           {!finished ? (
             <>

@@ -305,9 +305,9 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
       </div>
 
       <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
-        finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bg-red/10')
+        finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad')
         : round.status === 'correct' ? 'border-green-soft bg-green-soft'
-        : round.status === 'wrong' ? 'border-red/20 bg-red/10'
+        : round.status === 'wrong' ? 'border-red/20 bar-bad'
         : 'border-line bg-surface'}`}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           {finished && summary && outcome ? (

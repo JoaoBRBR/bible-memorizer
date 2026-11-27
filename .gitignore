@@ -2,3 +2,5 @@
 data/local-test/
 node_modules/
 dist/
+public/bibles/
+*.tsbuildinfo

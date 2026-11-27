@@ -7,8 +7,10 @@ export interface Segment {
   bookId: string
   chapter: number
   verse: number
-  text: string // current text (editable later: collages)
-  original: string // text as it came from the translation, to detect/revert edits
+  text: string // current text (may be edited or taken from another translation)
+  original: string // text as it came from the memory's translation, to detect/revert edits
+  /** Name of the translation the current text was taken from, when it was swapped (collage). */
+  source?: string
 }
 export interface Chunk { id: string; title: string; icon?: string; segments: Segment[] }
 export interface Memory {

@@ -43,6 +43,30 @@ export const PT: Record<string, string> = {
   'Learn: {title}': 'Aprender: {title}',
   'Nothing due. Strengthen the weakest part': 'Nada pendente. Reforce a parte mais fraca',
 
+  // backup
+  'Backup': 'Backup',
+  'Export': 'Exportar',
+  'Import': 'Importar',
+  'Move your memories and progress between devices with a file.': 'Leve suas memórias e seu progresso entre aparelhos com um arquivo.',
+  'Backup saved. Keep the file somewhere safe.': 'Backup salvo. Guarde o arquivo em um lugar seguro.',
+  'Backup restored.': 'Backup restaurado.',
+  'Could not restore the backup. Nothing was changed.': 'Não foi possível restaurar o backup. Nada foi alterado.',
+  'This is not a Memorizer backup file.': 'Este não é um arquivo de backup do Memorizer.',
+  'This backup comes from a newer version of Memorizer.': 'Este backup vem de uma versão mais nova do Memorizer.',
+  'The backup file is damaged.': 'O arquivo de backup está danificado.',
+  'Replace everything on this device with this backup ({n} memories)? What is here now will be lost. Export first if you want to keep it.': 'Substituir tudo neste aparelho por este backup ({n} memórias)? O que está aqui agora será perdido. Exporte antes se quiser guardar.',
+
+  // editing verses
+  'Edit verse': 'Editar versículo',
+  'Edited': 'Editado',
+  'Edited · from {name}': 'Editado · de {name}',
+  'Use this verse from': 'Usar este versículo de',
+  'Text': 'Texto',
+  '{name} has no such verse.': '{name} não tem este versículo.',
+  'The words changed, so this verse starts again as new.': 'As palavras mudaram, então este versículo recomeça como novo.',
+  'Back to original': 'Voltar ao original',
+  'Save': 'Salvar',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

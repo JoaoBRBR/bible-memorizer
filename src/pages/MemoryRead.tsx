@@ -1,4 +1,6 @@
 import type { Memory, Segment } from '../lib/db'
+import { isEdited } from '../lib/edit'
+import { useT } from '../lib/i18n'
 
 /** Verse number to show: "5:3" at the start of a chunk or when the chapter changes, otherwise just "4". */
 export function verseLabel(seg: Pick<Segment, 'chapter' | 'verse'>, prev: Pick<Segment, 'chapter'> | undefined): string {
@@ -7,6 +9,7 @@ export function verseLabel(seg: Pick<Segment, 'chapter' | 'verse'>, prev: Pick<S
 
 /** Plain reading view: each section's title, then its verses as running text. */
 export default function MemoryRead({ memory }: { memory: Memory }) {
+  const t = useT()
   return (
     <article className="flex flex-col gap-8 pb-6">
       {memory.chunks.map((chunk) => (
@@ -19,6 +22,7 @@ export default function MemoryRead({ memory }: { memory: Memory }) {
             {chunk.segments.map((seg, i) => (
               <span key={seg.id}>
                 <sup className="mr-1 text-xs font-black text-blue">{verseLabel(seg, chunk.segments[i - 1])}</sup>
+                {isEdited(seg) && <span className="mr-1 text-sm text-gold" title={t('Edited')} aria-label={t('Edited')}>✎</span>}
                 {seg.text}{' '}
               </span>
             ))}

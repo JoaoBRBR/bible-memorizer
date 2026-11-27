@@ -1,0 +1,60 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { backupFileName, exportBackup, importBackup, validateBackup } from './backup'
+import { db, type Memory } from './db'
+import { recordPlay } from './learning'
+
+const seg = (id: string, verse: number) => ({ id, kind: 'bible' as const, bookId: 'MAT', chapter: 5, verse, text: `verse ${verse}`, original: `verse ${verse}` })
+const memory = (id: string): Memory => ({
+  id, title: `Memory ${id}`, translationId: 'x', translationName: 'X', bookId: 'MAT', bookName: 'Mat', createdAt: 0, updatedAt: 1,
+  chunks: [{ id: `${id}-c`, title: 'One', segments: [seg(`${id}-s1`, 1)] }],
+})
+const clear = () => Promise.all([db.memories.clear(), db.attempts.clear(), db.progress.clear(), db.cards.clear(), db.coach.clear()])
+
+beforeEach(clear)
+
+describe('backup', () => {
+  it('exports everything and restores it on an empty device', async () => {
+    await db.memories.add(memory('a'))
+    await recordPlay({ memoryId: 'a', chunkId: 'a-c', game: 'order', level: 0, score: 1, segments: [{ segId: 'a-s1', score: 1 }] }, { stage: 0 })
+    const backup = await exportBackup()
+    const copy = JSON.parse(JSON.stringify(backup))
+    await clear()
+    const v = validateBackup(copy)
+    expect(v.ok).toBe(true)
+    if (v.ok) await importBackup(v.backup)
+    expect(await db.memories.count()).toBe(1)
+    expect(await db.cards.count()).toBe(1)
+    expect((await db.coach.get('a-c'))?.stage).toBe(1)
+    expect(await exportBackup()).toEqual({ ...backup, exportedAt: expect.any(Number) })
+  })
+
+  it('import replaces what is on the device', async () => {
+    await db.memories.add(memory('a'))
+    const backup = await exportBackup()
+    await clear()
+    await db.memories.add(memory('b'))
+    await importBackup(backup)
+    expect((await db.memories.toArray()).map((m) => m.id)).toEqual(['a'])
+  })
+
+  it('a failing import changes nothing', async () => {
+    await db.memories.add(memory('keep'))
+    const bad = { ...(await exportBackup()), memories: [memory('x'), memory('x')] }
+    await expect(importBackup(bad)).rejects.toThrow()
+    expect((await db.memories.toArray()).map((m) => m.id)).toEqual(['keep'])
+  })
+
+  it('rejects files that are not valid backups', () => {
+    expect(validateBackup(null)).toEqual({ ok: false, error: 'not-backup' })
+    expect(validateBackup({ hello: 1 })).toEqual({ ok: false, error: 'not-backup' })
+    expect(validateBackup({ app: 'memorizer', version: 99 })).toEqual({ ok: false, error: 'newer' })
+    expect(validateBackup({ app: 'memorizer', version: 1, memories: [], attempts: [], progress: [], cards: [] })).toEqual({ ok: false, error: 'damaged' })
+    const noText = { app: 'memorizer', version: 1, attempts: [], progress: [], cards: [], coach: [], memories: [{ id: 'a', title: 't', chunks: [{ title: 'c', segments: [{ id: 's' }] }] }] }
+    expect(validateBackup(noText)).toEqual({ ok: false, error: 'damaged' })
+  })
+
+  it('names the file by date', () => {
+    expect(backupFileName(new Date(2026, 10, 27))).toBe('memorizer-backup-2026-11-27.json')
+  })
+})

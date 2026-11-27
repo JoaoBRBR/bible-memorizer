@@ -1,3 +1,4 @@
+import BackupSection from './BackupSection'
 import { LANGS } from '../lib/lang'
 import { useT } from '../lib/i18n'
 import type { Theme } from '../lib/theme'
@@ -39,7 +40,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 sm:items-center" role="dialog" aria-modal="true" aria-label={t('Settings')}>
       <button className="absolute inset-0 cursor-default" aria-label={t('Close')} onClick={onClose} />
-      <div className="card relative flex w-full max-w-md flex-col gap-5 rounded-b-none p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-b-2xl">
+      <div className="card relative flex w-full max-w-md flex-col gap-5 max-h-[90dvh] overflow-y-auto rounded-b-none p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-b-2xl">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-black">⚙️ {t('Settings')}</h2>
           <button onClick={onClose} className="text-2xl text-muted" aria-label={t('Close')}>✕</button>
@@ -52,6 +53,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
           <h3 className="text-sm uppercase tracking-widest text-muted">{t('Theme')}</h3>
           <Segmented label={t('Theme')} value={theme} onChange={setTheme} options={THEMES.map((o) => ({ id: o.id, text: `${o.icon} ${t(o.label)}` }))} />
         </section>
+        <BackupSection />
       </div>
     </div>
   )

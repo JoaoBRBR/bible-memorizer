@@ -2,7 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import IconPicker from '../components/IconPicker'
+import VerseEditor from '../components/VerseEditor'
 import { db, refLabel, type Attempt, type Memory } from '../lib/db'
+import { isEdited } from '../lib/edit'
 import { LEVELS } from '../lib/fade'
 import { useT } from '../lib/i18n'
 import { useChunkInfos } from '../lib/learning'
@@ -74,6 +76,8 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
   const progress = useLiveQuery(() => db.progress.where('memoryId').equals(id).toArray(), [id])
   const infos = useChunkInfos(id)
   const fadeVariant = useSettings((s) => s.fadeVariant)
+  const [editing, setEditing] = useState<string | null>(null)
+  const editingSeg = memory.chunks.flatMap((c) => c.segments).find((s) => s.id === editing)
 
   const setIcon = (chunkId: string, icon: string | undefined) =>
     db.memories.update(id, { chunks: memory.chunks.map((c) => (c.id === chunkId ? { ...c, icon } : c)) })
@@ -117,14 +121,20 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
               </div>
             </div>
             {c.segments.map((s) => (
-              <div key={s.id} className="card p-3">
-                <sup className="mr-2 font-black text-blue" title={refLabel(memory, s)}>{s.chapter}:{s.verse}</sup>{s.text}
+              <div key={s.id} className="card flex items-start gap-2 p-3">
+                <p className="min-w-0 flex-1">
+                  <sup className="mr-2 font-black text-blue" title={refLabel(memory, s)}>{s.chapter}:{s.verse}</sup>
+                  {isEdited(s) && <span className="mr-1 text-gold" title={s.source ? t('Edited · from {name}', { name: s.source }) : t('Edited')} aria-label={t('Edited')}>✎</span>}
+                  {s.text}
+                </p>
+                <button className="shrink-0 rounded-lg p-1 text-lg text-muted active:bg-line" onClick={() => setEditing(s.id)} aria-label={t('Edit verse')} title={t('Edit verse')}>✏️</button>
               </div>
             ))}
           </section>
         )
       })}
       <button className="self-start text-red" onClick={() => void remove()}>{t('Delete memory')}</button>
+      {editingSeg && <VerseEditor key={editingSeg.id} memory={memory} seg={editingSeg} onClose={() => setEditing(null)} />}
     </div>
   )
 }

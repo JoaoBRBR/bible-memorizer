@@ -20,6 +20,10 @@ interface SettingsState {
   /** Games per day before the coach pauses to say "goal reached". */
   dailyGoal: number
   setDailyGoal: (n: number) => void
+  /** How many times each game's instructions have been shown (they hide after a few views). */
+  tipViews: Record<string, number>
+  bumpTip: (id: string) => void
+  resetTips: () => void
 }
 export const useSettings = create<SettingsState>()(
   persist((set) => ({
@@ -33,6 +37,9 @@ export const useSettings = create<SettingsState>()(
     setTheme: (theme) => set({ theme }),
     dailyGoal: DEFAULT_GOAL,
     setDailyGoal: (dailyGoal) => set({ dailyGoal }),
+    tipViews: {},
+    bumpTip: (id) => set((s) => ({ tipViews: { ...s.tipViews, [id]: (s.tipViews[id] ?? 0) + 1 } })),
+    resetTips: () => set({ tipViews: {} }),
   }), {
     name: 'memorizer-settings',
   }),

@@ -77,6 +77,11 @@ export const PT: Record<string, string> = {
   'Keep going': 'Continuar jogando',
   'That is enough for today. Come back tomorrow!': 'Já é o bastante por hoje. Volte amanhã!',
 
+  // tips
+  'Game tips': 'Dicas dos jogos',
+  'Each game explains itself the first few times, then hides the tips.': 'Cada jogo se explica nas primeiras vezes e depois esconde as dicas.',
+  'Show tips again': 'Mostrar dicas de novo',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

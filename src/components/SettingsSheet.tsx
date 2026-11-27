@@ -37,7 +37,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: {
 /** Small settings panel: interface language and theme. */
 export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   const t = useT()
-  const { lang, setLang, theme, setTheme, dailyGoal, setDailyGoal } = useSettings()
+  const { lang, setLang, theme, setTheme, dailyGoal, setDailyGoal, resetTips } = useSettings()
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 sm:items-center" role="dialog" aria-modal="true" aria-label={t('Settings')}>
       <button className="absolute inset-0 cursor-default" aria-label={t('Close')} onClick={onClose} />
@@ -61,6 +61,11 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
             options={GOAL_OPTIONS.map((n) => ({ id: String(n), text: String(n) }))}
           />
           <p className="text-sm text-muted">{t('Games per day. After that you can still play more if you like.')}</p>
+        </section>
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm uppercase tracking-widest text-muted">{t('Game tips')}</h3>
+          <p className="text-sm text-muted">{t('Each game explains itself the first few times, then hides the tips.')}</p>
+          <button className="btn btn-ghost self-start !text-sm" onClick={resetTips}>{t('Show tips again')}</button>
         </section>
         <BackupSection />
       </div>

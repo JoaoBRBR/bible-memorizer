@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import Tip from '../components/Tip'
 import { db, newId } from '../lib/db'
 import { useT } from '../lib/i18n'
 import { lettersScore } from '../lib/letters'
@@ -70,7 +71,7 @@ export default function LettersGame() {
       <div>
         <p className="text-sm uppercase tracking-widest text-muted">{t('First letters')}</p>
         <h1 className="text-2xl font-black">{chunk.title}</h1>
-        {!done && <p className="mt-1 text-sm text-muted">{t('Say each verse out loud from the letters. Tap a word only if you’re stuck.')}</p>}
+        {!done && <Tip id="letters" className="mt-1">{t('Say each verse out loud from the letters. Tap a word only if you’re stuck.')}</Tip>}
       </div>
 
       <div className="flex flex-col gap-3">

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
+import Tip from '../components/Tip'
 import { useT } from '../lib/i18n'
 import {
   LEVELS, MAX_LEVEL, emptyResult, isScorable, judgeLetters, judgeWord, levelLabel, maskWord, nextLevel, wordScore,
@@ -248,9 +249,9 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
         <div className="h-full rounded-full bg-green transition-all" style={{ width: `${finished ? 100 : progressPct}%` }} />
       </div>
       {!finished && (
-        <p className="text-sm text-muted">
+        <Tip id={`fade-${variant}`}>
           {variant === 'type' ? t('Type each word.') : t('Type just the first letter of each word.')} {t('Stuck? Tap the highlighted block to see it.')}
-        </p>
+        </Tip>
       )}
 
       <div className="flex flex-col gap-3">

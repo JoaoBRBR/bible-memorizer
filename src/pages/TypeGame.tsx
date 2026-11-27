@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { db, newId } from '../lib/db'
+import Tip from '../components/Tip'
 import { useT } from '../lib/i18n'
 import { initials, scoreTyping, wordsPerMinute, type Op, type TypingResult } from '../lib/typing'
 import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
@@ -111,7 +112,7 @@ export default function TypeGame() {
             placeholder={t('Type the passage here…')}
             className="card w-full resize-none p-3 text-lg font-bold focus:border-blue focus:outline-none"
           />
-          <p className="text-sm text-muted">{t('Case, punctuation and accents don’t matter.')}</p>
+          <Tip id="type">{t('Case, punctuation and accents don’t matter.')}</Tip>
         </>
       )}
 

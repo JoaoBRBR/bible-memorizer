@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useCoachParams, useContinue, recordPlay } from '../lib/learning'
 import type { SegmentScore } from '../lib/segments'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
+import Tip from '../components/Tip'
 import { useT } from '../lib/i18n'
 import { isScorable, nextLevel } from '../lib/fade'
 import {
@@ -242,7 +243,7 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
       <div className="h-3 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full bg-green transition-all" style={{ width: `${progressPct}%` }} />
       </div>
-      {!finished && <p className="text-sm text-muted">{t('Fill the gaps with the missing words, in the right places. The verse checks itself when the last gap is filled. Tap a placed word to take it back. Hints and Show cost points and bring the verse back sooner.')}</p>}
+      {!finished && <Tip id="order">{t('Fill the gaps with the missing words, in the right places. The verse checks itself when the last gap is filled. Tap a placed word to take it back. Hints and Show cost points and bring the verse back sooner.')}</Tip>}
 
       <div className="flex flex-col gap-3">
         {verses.map(({ seg }, i) => {

@@ -20,7 +20,7 @@ export default function About() {
           <div className="font-black">Almeida 1911</div>
           <p className="text-sm text-muted">{t('Public domain. Obtained through the damarals/biblias collection.')}</p>
         </div>
-        <p className="text-sm text-muted">{t('Other translations are not part of the app.')}</p>
+        <p className="text-sm text-muted">{t('Other translations are not part of the app. You can add your own Bible file in Settings; it stays on your device.')}</p>
       </section>
     </div>
   )

@@ -137,7 +137,27 @@ export const PT: Record<string, string> = {
   'Bible texts': 'Textos bíblicos',
   'Licensed under Creative Commons Attribution 4.0 (CC BY 4.0). Text from the Bíblia Livre project, obtained through the damarals/biblias collection.': 'Licenciada sob Creative Commons Atribuição 4.0 (CC BY 4.0). Texto do projeto Bíblia Livre, obtido pela coleção damarals/biblias.',
   'Public domain. Obtained through the damarals/biblias collection.': 'Domínio público. Obtida pela coleção damarals/biblias.',
-  'Other translations are not part of the app.': 'Outras traduções não fazem parte do app.',
+  'Other translations are not part of the app. You can add your own Bible file in Settings; it stays on your device.': 'Outras traduções não fazem parte do app. Você pode adicionar seu próprio arquivo da Bíblia nas Configurações; ele fica no seu aparelho.',
+
+  // install
+  'Install the app': 'Instalar o app',
+  'Open it from your home screen, full screen, and use it offline.': 'Abra pela tela inicial, em tela cheia, e use sem internet.',
+  'Download the app': 'Baixar o app',
+  'Hide': 'Ocultar',
+  'On iPhone: tap the Share button in Safari, then “Add to Home Screen”.': 'No iPhone: toque no botão Compartilhar do Safari e depois em “Adicionar à Tela de Início”.',
+  'In your browser menu, choose “Install app” or “Add to Home screen”.': 'No menu do navegador, escolha “Instalar app” ou “Adicionar à tela inicial”.',
+
+  // own bible texts
+  'My Bible texts': 'Meus textos bíblicos',
+  'Add a Bible file (JSON, 66 books). It stays on this device only and is not included in backups.': 'Adicione um arquivo da Bíblia (JSON, 66 livros). Ele fica só neste aparelho e não entra nos backups.',
+  'Add a Bible file': 'Adicionar arquivo da Bíblia',
+  'Name for this text': 'Nome deste texto',
+  'This file is not valid JSON.': 'Este arquivo não é um JSON válido.',
+  'This file does not look like a Bible: expected a list of 66 books with chapters of verses.': 'Este arquivo não parece uma Bíblia: esperava uma lista de 66 livros com capítulos de versículos.',
+  'Added “{name}”. You can pick it when you browse the Bible.': 'Adicionado “{name}”. Você pode escolhê-lo ao navegar pela Bíblia.',
+  'Could not save this text on the device.': 'Não foi possível salvar este texto no aparelho.',
+  'Remove “{name}” from this device? Memories you already made keep their verses.': 'Remover “{name}” deste aparelho? As memórias que você já fez mantêm seus versículos.',
+  'Remove': 'Remover',
 
   // counts
   '{n} chunk': '{n} trecho',

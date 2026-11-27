@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import InstallCard from '../components/InstallCard'
 import SettingsSheet from '../components/SettingsSheet'
 import StreakCard from '../components/StreakCard'
 import { countToday } from '../lib/daily'
@@ -40,6 +41,8 @@ export default function Home() {
           ⚙️
         </button>
       </header>
+
+      <InstallCard />
 
       <StreakCard streak={streak} />
 

@@ -1,3 +1,6 @@
+import { db } from './db'
+import { isUserBible, userBibleInfos } from './userBibles'
+
 export interface Book { id: string; name: string; chapters: string[][] }
 export interface TranslationInfo { id: string; name: string; lang: string; license: string }
 export interface Translation extends TranslationInfo { books: Book[] }
@@ -6,7 +9,11 @@ export interface Verse { n: number; text: string }
 const url = (file: string) => `${import.meta.env.BASE_URL}bibles/${file}`
 
 let indexPromise: Promise<TranslationInfo[]> | null = null
-export function loadIndex(): Promise<TranslationInfo[]> {
+export async function loadIndex(): Promise<TranslationInfo[]> {
+  return [...(await builtInIndex()), ...(await userBibleInfos())]
+}
+
+function builtInIndex(): Promise<TranslationInfo[]> {
   indexPromise ??= fetch(url('index.json')).then((r) => {
     if (!r.ok) throw new Error(`Cannot load translation index (${r.status})`)
     return r.json()
@@ -16,6 +23,12 @@ export function loadIndex(): Promise<TranslationInfo[]> {
 
 const cache = new Map<string, Promise<Translation>>()
 export function loadTranslation(id: string): Promise<Translation> {
+  if (isUserBible(id)) {
+    return db.userBibles.get(id).then((t) => {
+      if (!t) throw new Error(`Cannot find your text "${id}" on this device`)
+      return t
+    })
+  }
   let p = cache.get(id)
   if (!p) {
     p = fetch(url(`${id}.json`)).then((r) => {

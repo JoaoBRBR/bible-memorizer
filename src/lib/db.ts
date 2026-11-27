@@ -81,6 +81,15 @@ export interface MarkRecord {
   updatedAt: number
 }
 
+/** A Bible text the user added on this device. Never part of the backup or the public site. */
+export interface UserBible {
+  id: string
+  name: string
+  lang: string
+  license: string
+  books: { id: string; name: string; chapters: string[][] }[]
+}
+
 class MemorizerDB extends Dexie {
   memories!: Table<Memory, string>
   attempts!: Table<Attempt, string>
@@ -88,6 +97,7 @@ class MemorizerDB extends Dexie {
   cards!: Table<CardRecord, string>
   coach!: Table<CoachState, string>
   marks!: Table<MarkRecord, string>
+  userBibles!: Table<UserBible, string>
   constructor() {
     super('memorizer')
     this.version(1).stores({ memories: 'id, updatedAt' })
@@ -100,6 +110,10 @@ class MemorizerDB extends Dexie {
     this.version(5).stores({
       memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at', progress: 'id, memoryId',
       cards: 'id, memoryId, chunkId, due', coach: 'id, memoryId', marks: 'id, memoryId',
+    })
+    this.version(6).stores({
+      memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at', progress: 'id, memoryId',
+      cards: 'id, memoryId, chunkId, due', coach: 'id, memoryId', marks: 'id, memoryId', userBibles: 'id',
     })
   }
 }

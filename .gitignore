@@ -1,0 +1,4 @@
+# Copyrighted Bible texts for local testing only. Never commit.
+data/local-test/
+node_modules/
+dist/

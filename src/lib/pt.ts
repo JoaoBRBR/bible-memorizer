@@ -82,6 +82,16 @@ export const PT: Record<string, string> = {
   'Each game explains itself the first few times, then hides the tips.': 'Cada jogo se explica nas primeiras vezes e depois esconde as dicas.',
   'Show tips again': 'Mostrar dicas de novo',
 
+  // editing a memory
+  'Edit memory': 'Editar memória',
+  'Cancel': 'Cancelar',
+  'More': 'Mais',
+  'Less': 'Menos',
+  'Discard your changes?': 'Descartar suas alterações?',
+  'Editing: change names and icons, join or split chunks, and edit verses. Progress restarts only for verses whose words or chunk change.': 'Editando: mude nomes e ícones, junte ou divida trechos e edite versículos. O progresso recomeça só nos versículos cujas palavras ou trecho mudarem.',
+  '{n} verse will start again from zero, because its words or its chunk changed. Save?': '{n} versículo vai recomeçar do zero, porque suas palavras ou seu trecho mudaram. Salvar?',
+  '{n} verses will start again from zero, because their words or their chunk changed. Save?': '{n} versículos vão recomeçar do zero, porque suas palavras ou seu trecho mudaram. Salvar?',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

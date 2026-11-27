@@ -3,11 +3,12 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import IconPicker from '../components/IconPicker'
 import VerseEditor from '../components/VerseEditor'
-import { db, refLabel, type Attempt, type Memory } from '../lib/db'
-import { isEdited } from '../lib/edit'
+import { db, refLabel, type Attempt, type Chunk, type Memory } from '../lib/db'
+import { editSegmentIn, isEdited, revertSegmentIn } from '../lib/edit'
 import { LEVELS } from '../lib/fade'
 import { useT } from '../lib/i18n'
 import { useChunkInfos } from '../lib/learning'
+import { commitChunks, joinWithPrevious, rangeLabel, setChunkMeta, splitChunk, versesToReset } from '../lib/organize'
 import { useSettings } from '../store'
 import MemoryPath from './MemoryPath'
 import MemoryRead from './MemoryRead'
@@ -76,11 +77,33 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
   const progress = useLiveQuery(() => db.progress.where('memoryId').equals(id).toArray(), [id])
   const infos = useChunkInfos(id)
   const fadeVariant = useSettings((s) => s.fadeVariant)
+  /** The working copy while editing; null when just looking. */
+  const [draft, setDraft] = useState<Chunk[] | null>(null)
+  const [open, setOpen] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<string | null>(null)
-  const editingSeg = memory.chunks.flatMap((c) => c.segments).find((s) => s.id === editing)
 
-  const setIcon = (chunkId: string, icon: string | undefined) =>
-    db.memories.update(id, { chunks: memory.chunks.map((c) => (c.id === chunkId ? { ...c, icon } : c)) })
+  const editMode = draft !== null
+  const chunks = draft ?? memory.chunks
+  const editingSeg = chunks.flatMap((c) => c.segments).find((s) => s.id === editing)
+  const toggleOpen = (chunkId: string) => setOpen((o) => { const n = new Set(o); n.has(chunkId) ? n.delete(chunkId) : n.add(chunkId); return n })
+  const change = (fn: (c: Chunk[]) => Chunk[]) => setDraft((d) => (d ? fn(d) : d))
+
+  const bestTitle = (g: 'order' | 'letters' | 'type') =>
+    g === 'order' ? t('Best word-order score') : g === 'letters' ? t('Best first-letters score') : t('Best typing score')
+
+  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(memory.chunks)
+  const cancel = () => {
+    if (dirty && !confirm(t('Discard your changes?'))) return
+    setDraft(null)
+  }
+  const save = async () => {
+    if (!draft) return
+    const named = draft.map((c) => (c.title.trim() ? c : { ...c, title: rangeLabel(memory.bookName, c.segments) }))
+    const n = versesToReset(memory.chunks, named).length
+    if (n > 0 && !confirm(t(n === 1 ? '{n} verse will start again from zero, because its words or its chunk changed. Save?' : '{n} verses will start again from zero, because their words or their chunk changed. Save?', { n }))) return
+    await commitChunks(id, named)
+    setDraft(null)
+  }
 
   const remove = async () => {
     if (!confirm(t('Delete "{title}"? This cannot be undone.', { title: memory.title }))) return
@@ -94,47 +117,120 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
     onDeleted()
   }
 
+  const verse = (s: Chunk['segments'][number]) => (
+    <div key={s.id} className="card flex items-start gap-2 p-3">
+      <p className="min-w-0 flex-1">
+        <sup className="mr-2 font-black text-blue" title={refLabel(memory, s)}>{s.chapter}:{s.verse}</sup>
+        {isEdited(s) && <span className="mr-1 text-gold" title={s.source ? t('Edited · from {name}', { name: s.source }) : t('Edited')} aria-label={t('Edited')}>✎</span>}
+        {s.text}
+      </p>
+      {editMode && (
+        <button className="shrink-0 rounded-lg p-1 text-lg text-muted active:bg-line" onClick={() => setEditing(s.id)} aria-label={t('Edit verse')} title={t('Edit verse')}>✏️</button>
+      )}
+    </div>
+  )
+
   return (
     <div className="flex flex-col gap-5">
-      <div className="card bg-blue-soft p-3 text-center text-blue">{t('Free play: pick any chunk and any game, whenever you like.')}</div>
-      {memory.chunks.map((c) => {
+      {editMode ? (
+        <div className="card flex flex-col gap-2 bg-blue-soft p-3">
+          <p className="text-sm text-blue">{t('Editing: change names and icons, join or split chunks, and edit verses. Progress restarts only for verses whose words or chunk change.')}</p>
+          <div className="flex justify-end gap-2">
+            <button className="btn btn-ghost !px-4 !py-2 !text-sm" onClick={cancel}>{t('Cancel')}</button>
+            <button className="btn !px-4 !py-2 !text-sm" disabled={!dirty} onClick={() => void save()}>{t('Save')}</button>
+          </div>
+        </div>
+      ) : (
+        <div className="card flex items-center gap-2 bg-blue-soft p-3 text-blue">
+          <p className="flex-1 text-center">{t('Free play: pick any chunk and any game, whenever you like.')}</p>
+          <button
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg active:bg-line"
+            onClick={() => setDraft(memory.chunks)} aria-label={t('Edit memory')} title={t('Edit memory')}
+          >
+            ✏️
+          </button>
+        </div>
+      )}
+
+      {chunks.map((c, ci) => {
         const info = infos?.find((i) => i.chunkId === c.id)
+        const expanded = open.has(c.id)
+        const level = (progress?.find((p) => p.id === `${c.id}:${fadeVariant}`)?.level ?? 0) + 1
+        const bests = (['order', 'letters', 'type'] as const).map((g) => [g, best(attempts, c.id, g)] as const).filter(([, v]) => v !== null)
         return (
           <section key={c.id} className="flex flex-col gap-2">
+            {editMode && ci > 0 && (
+              <button className="self-start text-sm text-blue" onClick={() => change((d) => joinWithPrevious(d, c.id, memory.bookName))}>⤒ {t('Join with previous')}</button>
+            )}
             <div className="card flex flex-col gap-2 bg-green-soft p-2">
-              <div className="flex items-center gap-2">
-                <IconPicker size="sm" value={c.icon} onChange={(icon) => void setIcon(c.id, icon)} />
-                <h2 className="min-w-0 flex-1 font-extrabold">{c.title}</h2>
-                {info && <span className="shrink-0 text-sm font-black text-green-dark" title={t('How well this chunk is memorized')}>{Math.round(info.mastery * 100)}%</span>}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link to={`/memory/${memory.id}/fade/${c.id}/${fadeVariant}`} className="btn !px-3 !py-1.5 !text-xs">▶ {t('Practice')}</Link>
-                <Link to={`/memory/${memory.id}/order/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔀 {t('Word order')}</Link>
-                <Link to={`/memory/${memory.id}/letters/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔤 {t('First letters')}</Link>
-                <Link to={`/memory/${memory.id}/type/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">⌨ {t('Type it')}</Link>
-                <span className="ml-auto flex gap-3 text-sm text-green-dark">
-                  <span title={t('Practice level for this chunk')}>🌱 {t('Lv')} {(progress?.find((p) => p.id === `${c.id}:${fadeVariant}`)?.level ?? 0) + 1}/{LEVELS.length}</span>
-                  {best(attempts, c.id, 'order') !== null && <span title={t('Best word-order score')}>🔀 {best(attempts, c.id, 'order')}%</span>}
-                  {best(attempts, c.id, 'letters') !== null && <span title={t('Best first-letters score')}>🔤 {best(attempts, c.id, 'letters')}%</span>}
-                  {best(attempts, c.id, 'type') !== null && <span title={t('Best typing score')}>⌨ {best(attempts, c.id, 'type')}%</span>}
-                </span>
-              </div>
+              {editMode ? (
+                <div className="flex items-center gap-2">
+                  <IconPicker size="sm" value={c.icon} onChange={(icon) => change((d) => setChunkMeta(d, c.id, { icon }))} />
+                  <input
+                    value={c.title}
+                    onChange={(e) => change((d) => setChunkMeta(d, c.id, { title: e.target.value }))}
+                    placeholder={rangeLabel(memory.bookName, c.segments)}
+                    className="card min-w-0 flex-1 bg-surface p-2 font-extrabold"
+                    aria-label={t('Title of chunk {n}', { n: ci + 1 })}
+                  />
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2">
+                    {c.icon && <span className="text-xl" aria-hidden>{c.icon}</span>}
+                    <h2 className="min-w-0 flex-1 font-extrabold">{c.title}</h2>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link to={`/memory/${memory.id}/fade/${c.id}/${fadeVariant}`} className="btn !px-3 !py-1.5 !text-xs">▶ {t('Practice')}</Link>
+                    <span className="text-sm text-green-dark" title={t('Practice level for this chunk')}>🌱 {t('Lv')} {level}/{LEVELS.length}</span>
+                    <button
+                      className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-blue active:bg-line"
+                      aria-expanded={expanded} onClick={() => toggleOpen(c.id)}
+                    >
+                      {expanded ? t('Less') : t('More')} <span aria-hidden>{expanded ? '▴' : '▾'}</span>
+                    </button>
+                  </div>
+                  {expanded && (
+                    <div className="flex flex-col gap-2 border-t-2 border-line pt-2">
+                      <div className="flex flex-wrap gap-2">
+                        <Link to={`/memory/${memory.id}/order/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔀 {t('Word order')}</Link>
+                        <Link to={`/memory/${memory.id}/letters/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔤 {t('First letters')}</Link>
+                        <Link to={`/memory/${memory.id}/type/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">⌨ {t('Type it')}</Link>
+                      </div>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-green-dark">
+                        {info && <span title={t('How well this chunk is memorized')}>🧠 {Math.round(info.mastery * 100)}%</span>}
+                        {bests.map(([g, v]) => (
+                          <span key={g} title={bestTitle(g)}>
+                            {g === 'order' ? '🔀' : g === 'letters' ? '🔤' : '⌨'} {v}%
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
-            {c.segments.map((s) => (
-              <div key={s.id} className="card flex items-start gap-2 p-3">
-                <p className="min-w-0 flex-1">
-                  <sup className="mr-2 font-black text-blue" title={refLabel(memory, s)}>{s.chapter}:{s.verse}</sup>
-                  {isEdited(s) && <span className="mr-1 text-gold" title={s.source ? t('Edited · from {name}', { name: s.source }) : t('Edited')} aria-label={t('Edited')}>✎</span>}
-                  {s.text}
-                </p>
-                <button className="shrink-0 rounded-lg p-1 text-lg text-muted active:bg-line" onClick={() => setEditing(s.id)} aria-label={t('Edit verse')} title={t('Edit verse')}>✏️</button>
-              </div>
-            ))}
+            <ul className="flex flex-col">
+              {c.segments.map((s, si) => (
+                <li key={s.id} className="flex flex-col">
+                  {editMode && si > 0 && (
+                    <button className="my-0.5 block w-full text-center text-xs text-muted hover:text-blue" onClick={() => change((d) => splitChunk(d, c.id, si, memory.bookName))}>✂ {t('split here')}</button>
+                  )}
+                  <div className={editMode || si === 0 ? '' : 'mt-2'}>{verse(s)}</div>
+                </li>
+              ))}
+            </ul>
           </section>
         )
       })}
-      <button className="self-start text-red" onClick={() => void remove()}>{t('Delete memory')}</button>
-      {editingSeg && <VerseEditor key={editingSeg.id} memory={memory} seg={editingSeg} onClose={() => setEditing(null)} />}
+      {!editMode && <button className="self-start text-red" onClick={() => void remove()}>{t('Delete memory')}</button>}
+      {editingSeg && (
+        <VerseEditor
+          key={editingSeg.id} bookName={memory.bookName} seg={editingSeg} onClose={() => setEditing(null)}
+          onSave={(edit) => change((d) => editSegmentIn(d, editingSeg.id, edit))}
+          onRevert={() => change((d) => revertSegmentIn(d, editingSeg.id))}
+        />
+      )}
     </div>
   )
 }

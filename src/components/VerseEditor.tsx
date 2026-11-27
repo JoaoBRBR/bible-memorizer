@@ -1,14 +1,20 @@
 import { useEffect, useState } from 'react'
 import { getVerses, loadIndex, loadTranslation, type TranslationInfo } from '../lib/bible'
-import type { Memory, Segment } from '../lib/db'
-import { isEdited, revertSegment, saveSegmentEdit } from '../lib/edit'
+import type { Segment } from '../lib/db'
+import { isEdited, type SegmentEdit } from '../lib/edit'
 import { useT } from '../lib/i18n'
 
 /**
  * Edit one verse: type your own wording, or take the verse from another translation (collage).
- * Changing the words resets that verse's progress, because it is a different text now.
+ * Nothing is saved here: the change goes to the draft, and the memory is saved when you finish editing.
  */
-export default function VerseEditor({ memory, seg, onClose }: { memory: Memory; seg: Segment; onClose: () => void }) {
+export default function VerseEditor({ bookName, seg, onSave, onRevert, onClose }: {
+  bookName: string
+  seg: Segment
+  onSave: (edit: SegmentEdit) => void
+  onRevert: () => void
+  onClose: () => void
+}) {
   const t = useT()
   const [text, setText] = useState(seg.text)
   const [source, setSource] = useState<string | undefined>(seg.source)
@@ -30,18 +36,15 @@ export default function VerseEditor({ memory, seg, onClose }: { memory: Memory; 
   const changed = text.trim() !== seg.text || (text.trim() === seg.text && source !== seg.source)
   const wordsChange = text.trim() !== seg.text
 
-  const save = async () => {
-    await saveSegmentEdit(memory.id, seg.id, { text, source })
-    onClose()
-  }
-  const revert = async () => { await revertSegment(memory, seg.id); onClose() }
+  const save = () => { onSave({ text, source }); onClose() }
+  const revert = () => { onRevert(); onClose() }
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 sm:items-center" role="dialog" aria-modal="true" aria-label={t('Edit verse')}>
       <button className="absolute inset-0 cursor-default" aria-label={t('Close')} onClick={onClose} />
       <div className="card relative flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-b-none p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-b-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-black">✏️ {memory.bookName} {seg.chapter}:{seg.verse}</h2>
+          <h2 className="text-xl font-black">✏️ {bookName} {seg.chapter}:{seg.verse}</h2>
           <button onClick={onClose} className="text-2xl text-muted" aria-label={t('Close')}>✕</button>
         </div>
 
@@ -70,8 +73,8 @@ export default function VerseEditor({ memory, seg, onClose }: { memory: Memory; 
         </section>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isEdited(seg) && <button className="btn btn-ghost !text-sm" onClick={() => void revert()}>↺ {t('Back to original')}</button>}
-          <button className="btn ml-auto" disabled={!changed || text.trim() === ''} onClick={() => void save()}>{t('Save')}</button>
+          {isEdited(seg) && <button className="btn btn-ghost !text-sm" onClick={revert}>↺ {t('Back to original')}</button>}
+          <button className="btn ml-auto" disabled={!changed || text.trim() === ''} onClick={save}>{t('Save')}</button>
         </div>
       </div>
     </div>

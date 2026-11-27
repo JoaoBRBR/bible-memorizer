@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Route, Routes, useParams } from 'react-router-dom'
-import { getBook, getVerses, isOldTestament, loadIndex, loadTranslation, type Translation, type TranslationInfo } from '../lib/bible'
+import { getBook, getVerses, type Book, isOldTestament, loadIndex, loadTranslation, type Translation, type TranslationInfo } from '../lib/bible'
+import { countInChapter, formatSelection } from '../lib/selection'
 import { useSelection, useSettings } from '../store'
 
 function useTranslation() {
@@ -67,19 +68,81 @@ function Books({ t }: { t: Translation }) {
   return <div className="flex flex-col gap-6">{section('Old Testament', ot)}{section('New Testament', nt)}</div>
 }
 
+/** Selection for the current book, or [] if the stored selection belongs elsewhere. */
+function useBookSelection(t: Translation, bookId: string) {
+  const key = `${t.id}/${bookId}`
+  const store = useSelection()
+  return { key, refs: store.key === key ? store.refs : [], store }
+}
+
+function SelectionBar({ book, refs, onClear }: { book: Book; refs: string[]; onClear: () => void }) {
+  const [notice, setNotice] = useState(false)
+  useEffect(() => { setNotice(false) }, [refs.length])
+  if (!refs.length) return null
+  return (
+    <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mx-auto max-w-2xl px-4">
+      <div className="card flex items-center justify-between gap-3 bg-white p-3">
+        <div className="min-w-0">
+          <div className="truncate font-black">{formatSelection(book, refs)}</div>
+          <div className="text-sm text-muted">
+            {notice ? 'Memories arrive in the next step!' : `${refs.length} verse${refs.length > 1 ? 's' : ''} selected`}
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          <button className="text-blue" onClick={onClear}>Clear</button>
+          <button className="btn" onClick={() => setNotice(true)}>Memorize</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Chapters({ t }: { t: Translation }) {
   const { bookId = '' } = useParams()
   const book = getBook(t, bookId)
+  const { key, refs, store } = useBookSelection(t, bookId)
+  const [pick, setPick] = useState(false)
   if (!book) return <p className="text-red">Book not found.</p>
+
+  const chapters = book.chapters.map((verses, i) => ({ chapter: i + 1, count: verses.length }))
+  const full = (c: number, n: number) => countInChapter(refs, c) === n
+  const allSelected = chapters.every(({ chapter, count }) => full(chapter, count))
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 pb-28">
       <Link to="/bible" className="text-blue">← All books</Link>
-      <h1 className="text-2xl font-black">{book.name}</h1>
-      <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
-        {book.chapters.map((_, i) => (
-          <Link key={i} to={`/bible/${bookId}/${i + 1}`} className="card py-3 text-center">{i + 1}</Link>
-        ))}
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl font-black">{book.name}</h1>
+        <div className="flex gap-2">
+          {pick && (
+            <button className="btn btn-ghost !px-3 !py-2 !text-xs" onClick={() => store.setChapters(key, chapters, !allSelected)}>
+              {allSelected ? 'None' : 'All'}
+            </button>
+          )}
+          <button className={`btn !px-3 !py-2 !text-xs ${pick ? '' : 'btn-blue'}`} onClick={() => setPick(!pick)}>
+            {pick ? 'Done' : 'Select chapters'}
+          </button>
+        </div>
       </div>
+      <p className="text-sm text-muted">
+        {pick ? 'Tap chapters to select them, for example 5, 6 and 7.' : 'Tap a chapter to read it and pick verses.'}
+      </p>
+      <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
+        {chapters.map(({ chapter, count }) => {
+          const n = countInChapter(refs, chapter)
+          const style = n === count ? 'card-selected' : n > 0 ? '!border-blue' : ''
+          const cls = `card relative py-3 text-center ${style}`
+          const dot = n > 0 && n < count && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-blue" />
+          return pick ? (
+            <button key={chapter} className={cls} onClick={() => store.setChapters(key, [{ chapter, count }], n !== count)}>
+              {chapter}{dot}
+            </button>
+          ) : (
+            <Link key={chapter} to={`/bible/${bookId}/${chapter}`} className={cls}>{chapter}{dot}</Link>
+          )
+        })}
+      </div>
+      <SelectionBar book={book} refs={refs} onClear={store.clear} />
     </div>
   )
 }
@@ -89,48 +152,38 @@ function Verses({ t }: { t: Translation }) {
   const book = getBook(t, bookId)
   const num = Number(chapter)
   const verses = getVerses(t, bookId, num)
-  const key = `${t.id}/${bookId}/${num}`
-  const { key: selKey, verses: selected, toggle, setAll, clear } = useSelection()
-  const active = selKey === key ? selected : []
-  const [notice, setNotice] = useState(false)
-
-  useEffect(() => { setNotice(false) }, [key])
+  const { key, refs, store } = useBookSelection(t, bookId)
 
   if (!book || !verses.length) return <p className="text-red">Chapter not found.</p>
 
-  const label = active.length
-    ? `${book.name} ${num}:${active[0]}${active.length > 1 ? `–${active[active.length - 1]}` : ''}`
-    : ''
+  const chosen = new Set(refs)
+  const inChapter = countInChapter(refs, num)
+  const allIn = inChapter === verses.length
+  const info = { chapter: num, count: verses.length }
 
   return (
     <div className="flex flex-col gap-4 pb-28">
       <Link to={`/bible/${bookId}`} className="text-blue">← {book.name}</Link>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-black">{book.name} {num}</h1>
-        <button className="text-blue" onClick={() => (active.length === verses.length ? clear() : setAll(key, verses.map((v) => v.n)))}>
-          {active.length === verses.length ? 'Clear' : 'Select all'}
+        <button className="text-blue" onClick={() => store.setChapters(key, [info], !allIn)}>
+          {allIn ? 'Deselect chapter' : 'Select chapter'}
         </button>
       </div>
       <ul className="flex flex-col gap-2">
         {verses.map((v) => (
           <li key={v.n}>
-            <button onClick={() => toggle(key, v.n)} className={`card w-full p-3 text-left ${active.includes(v.n) ? 'card-selected' : ''}`}>
+            <button onClick={() => store.toggleVerse(key, num, v.n)} className={`card w-full p-3 text-left ${chosen.has(`${num}:${v.n}`) ? 'card-selected' : ''}`}>
               <sup className="mr-2 font-black text-blue">{v.n}</sup>{v.text}
             </button>
           </li>
         ))}
       </ul>
-      {active.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mx-auto max-w-2xl px-4">
-          <div className="card flex items-center justify-between gap-3 bg-white p-3">
-            <div>
-              <div className="font-black">{label}</div>
-              <div className="text-sm text-muted">{notice ? 'Memories arrive in the next step!' : `${active.length} verse${active.length > 1 ? 's' : ''} selected`}</div>
-            </div>
-            <button className="btn" onClick={() => setNotice(true)}>Memorize</button>
-          </div>
-        </div>
-      )}
+      <div className="flex justify-between">
+        {num > 1 ? <Link to={`/bible/${bookId}/${num - 1}`} className="btn btn-ghost">← {num - 1}</Link> : <span />}
+        {num < book.chapters.length ? <Link to={`/bible/${bookId}/${num + 1}`} className="btn btn-ghost">{num + 1} →</Link> : <span />}
+      </div>
+      <SelectionBar book={book} refs={refs} onClear={store.clear} />
     </div>
   )
 }

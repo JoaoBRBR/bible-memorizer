@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { compareRefs, refOf, type VerseRef } from './lib/selection'
 
 interface SettingsState {
   translationId: string | null
@@ -11,21 +12,34 @@ export const useSettings = create<SettingsState>()(
   }),
 )
 
-/** Verses picked in the browser, as numbers within one chapter. */
+/**
+ * Verses picked in the browser. A selection belongs to one translation + book and can span
+ * several chapters ("c:v" refs); it resets when you start picking in another book.
+ */
 interface SelectionState {
-  key: string // "<translation>/<book>/<chapter>" — selection resets when it changes
-  verses: number[]
-  toggle: (key: string, n: number) => void
-  setAll: (key: string, all: number[]) => void
+  key: string // "<translation>/<book>"
+  refs: VerseRef[]
+  toggleVerse: (key: string, chapter: number, verse: number) => void
+  /** Select (on) or deselect (off) every verse of the given chapters. */
+  setChapters: (key: string, chapters: { chapter: number; count: number }[], on: boolean) => void
   clear: () => void
 }
-export const useSelection = create<SelectionState>((set, get) => ({
+
+const edit = (state: SelectionState, key: string, fn: (set: Set<VerseRef>) => void) => {
+  const set = new Set(state.key === key ? state.refs : [])
+  fn(set)
+  return { key, refs: [...set].sort(compareRefs) }
+}
+
+export const useSelection = create<SelectionState>((set) => ({
   key: '',
-  verses: [],
-  toggle: (key, n) => {
-    const base = get().key === key ? get().verses : []
-    set({ key, verses: base.includes(n) ? base.filter((v) => v !== n) : [...base, n].sort((a, b) => a - b) })
-  },
-  setAll: (key, all) => set({ key, verses: all }),
-  clear: () => set({ key: '', verses: [] }),
+  refs: [],
+  toggleVerse: (key, chapter, verse) =>
+    set((s) => edit(s, key, (x) => { const r = refOf(chapter, verse); x.has(r) ? x.delete(r) : x.add(r) })),
+  setChapters: (key, chapters, on) =>
+    set((s) => edit(s, key, (x) => {
+      for (const { chapter, count } of chapters)
+        for (let v = 1; v <= count; v++) on ? x.add(refOf(chapter, v)) : x.delete(refOf(chapter, v))
+    })),
+  clear: () => set({ key: '', refs: [] }),
 }))

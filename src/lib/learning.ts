@@ -1,0 +1,112 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { advanceStage, pickTarget, stageToPlay, stageUrl, tierOf, type Candidate, type GameKind, type Reason } from './coach'
+import { db, type CardRecord, type CoachState, type Memory } from './db'
+import type { SegmentScore } from './segments'
+import { mastery, ratingFor, retrievability, reviewCard } from './srs'
+
+export interface PlayResult {
+  memoryId: string
+  chunkId: string
+  game: GameKind
+  level: number
+  /** One 0..1 score per verse that was played. */
+  segments: SegmentScore[]
+  /** Overall 0..1 score of the run. */
+  score: number
+}
+
+/**
+ * Record a finished game: reschedule every verse that was played (FSRS), and, when the game was
+ * started by the coach, move the chunk up or down the ladder.
+ */
+export async function recordPlay(r: PlayResult, coached: { stage: number } | null): Promise<{ stage: number; change: 'up' | 'down' | 'same' } | null> {
+  const now = new Date()
+  const tier = tierOf(r.game, r.level)
+  return db.transaction('rw', [db.cards, db.coach], async () => {
+    for (const s of r.segments) {
+      const existing = await db.cards.get(s.segId)
+      const card = reviewCard(existing?.card ?? null, ratingFor(s.score, tier), now)
+      await db.cards.put({ id: s.segId, memoryId: r.memoryId, chunkId: r.chunkId, card, due: card.due.getTime(), updatedAt: now.getTime() })
+    }
+    if (!coached) return null
+    const next = advanceStage(coached.stage, r.score)
+    await db.coach.put({ id: r.chunkId, memoryId: r.memoryId, stage: next.stage, updatedAt: now.getTime() })
+    return next
+  })
+}
+
+export interface ChunkInfo extends Candidate {
+  title: string
+  icon?: string
+  segmentCount: number
+  /** Verses due right now. */
+  dueCount: number
+  stage: number
+  /** Mean chance of remembering over reviewed verses, or null if none reviewed. */
+  retention: number | null
+}
+
+/** Pure: combine memories, cards and coach states into one row per chunk. */
+export function computeChunkInfos(memories: Memory[], cards: CardRecord[], coaches: CoachState[], now: Date): ChunkInfo[] {
+  const bySegment = new Map(cards.map((c) => [c.id, c]))
+  const stageByChunk = new Map(coaches.map((c) => [c.id, c.stage]))
+  const recent = [...memories].sort((a, b) => b.updatedAt - a.updatedAt)
+  return recent.flatMap((m, mi) =>
+    m.chunks.map((chunk, ci): ChunkInfo => {
+      const recs = chunk.segments.map((s) => bySegment.get(s.id)).filter((x): x is CardRecord => !!x)
+      const total = chunk.segments.length
+      const dueTimes = recs.map((r) => r.card.due.getTime())
+      return {
+        memoryId: m.id,
+        chunkId: chunk.id,
+        order: mi * 1000 + ci,
+        learned: recs.length > 0,
+        dueAt: dueTimes.length ? Math.min(...dueTimes) : null,
+        mastery: total ? recs.reduce((n, r) => n + mastery(r.card, now), 0) / total : 0,
+        title: chunk.title,
+        icon: chunk.icon,
+        segmentCount: total,
+        dueCount: recs.filter((r) => r.card.due.getTime() <= now.getTime()).length,
+        stage: stageByChunk.get(chunk.id) ?? 0,
+        retention: recs.length ? recs.reduce((n, r) => n + retrievability(r.card, now), 0) / recs.length : null,
+      }
+    }),
+  )
+}
+
+export async function loadChunkInfos(memoryId?: string, now = new Date()): Promise<ChunkInfo[]> {
+  const [memories, cards, coaches] = memoryId
+    ? [await db.memories.get(memoryId).then((m) => (m ? [m] : [])), await db.cards.where('memoryId').equals(memoryId).toArray(), await db.coach.where('memoryId').equals(memoryId).toArray()]
+    : [await db.memories.toArray(), await db.cards.toArray(), await db.coach.toArray()]
+  return computeChunkInfos(memories, cards, coaches, now)
+}
+
+/** Live list of chunks with their learning state. `undefined` while loading. */
+export const useChunkInfos = (memoryId?: string) => useLiveQuery(() => loadChunkInfos(memoryId), [memoryId])
+
+export interface Plan { url: string; info: ChunkInfo; reason: Reason; stageLabelIndex: number }
+
+/** The coach's game for one specific chunk (what happens when you tap it on the path). */
+export function planFor(info: ChunkInfo, reason: Reason = info.learned ? 'practice' : 'new'): Plan {
+  const stage = stageToPlay(info.stage, info.retention)
+  return { url: stageUrl(info.memoryId, info.chunkId, stage), info, reason, stageLabelIndex: stage }
+}
+
+/** The best thing to do next, in one memory or (without `memoryId`) across everything. */
+export function planNext(infos: ChunkInfo[], now = new Date()): Plan | null {
+  const pick = pickTarget(infos, now.getTime())
+  if (!pick) return null
+  return planFor(infos.find((i) => i.chunkId === pick.candidate.chunkId)!, pick.reason)
+}
+
+export async function loadPlan(memoryId?: string): Promise<Plan | null> {
+  return planNext(await loadChunkInfos(memoryId))
+}
+
+/** Summary line for a start button. */
+export function describePlan(plan: Plan | null, dueChunks: number): string {
+  if (!plan) return 'Nothing to learn yet'
+  if (plan.reason === 'due') return dueChunks > 1 ? `${dueChunks} chunks to review` : '1 chunk to review'
+  if (plan.reason === 'new') return `Learn: ${plan.info.title}`
+  return 'Nothing due. Strengthen the weakest part'
+}

@@ -25,10 +25,12 @@ export default function MemoryView() {
 
   const remove = async () => {
     if (!confirm(`Delete "${memory.title}"? This cannot be undone.`)) return
-    await db.transaction('rw', [db.memories, db.attempts, db.progress], async () => {
+    await db.transaction('rw', [db.memories, db.attempts, db.progress, db.cards, db.coach], async () => {
       await db.memories.delete(id)
       await db.attempts.where('memoryId').equals(id).delete()
       await db.progress.where('memoryId').equals(id).delete()
+      await db.cards.where('memoryId').equals(id).delete()
+      await db.coach.where('memoryId').equals(id).delete()
     })
     navigate('/', { replace: true })
   }

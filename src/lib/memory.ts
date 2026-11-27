@@ -40,6 +40,8 @@ export interface MemoryDraft {
   breaks: number[]
   /** Custom chunk titles keyed by the index of the chunk's first verse. */
   titles: Record<number, string>
+  /** Optional emoji per chunk, keyed like `titles`. */
+  icons?: Record<number, string>
 }
 
 export async function saveMemory(d: MemoryDraft): Promise<string> {
@@ -48,6 +50,7 @@ export async function saveMemory(d: MemoryDraft): Promise<string> {
   const chunks: Chunk[] = splitAt(d.verses, d.breaks).map((group, i) => ({
     id: newId(),
     title: d.titles[starts[i]]?.trim() || chunkLabel(d.book, group),
+    icon: d.icons?.[starts[i]] || undefined,
     segments: group.map(toSegment),
   }))
   const memory: Memory = {

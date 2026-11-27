@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import type { Card } from 'ts-fsrs'
 
 export interface Segment {
   id: string
@@ -9,7 +10,7 @@ export interface Segment {
   text: string // current text (editable later: collages)
   original: string // text as it came from the translation, to detect/revert edits
 }
-export interface Chunk { id: string; title: string; segments: Segment[] }
+export interface Chunk { id: string; title: string; icon?: string; segments: Segment[] }
 export interface Memory {
   id: string
   title: string
@@ -36,6 +37,24 @@ export interface Attempt {
   at: number
 }
 
+/** FSRS state of one verse (segment). */
+export interface CardRecord {
+  id: string // segment id
+  memoryId: string
+  chunkId: string
+  card: Card
+  due: number // card.due in ms, for indexing
+  updatedAt: number
+}
+
+/** Where the coach is on the ladder for one chunk. */
+export interface CoachState {
+  id: string // chunk id
+  memoryId: string
+  stage: number
+  updatedAt: number
+}
+
 /** Fading-practice level for one chunk and variant. */
 export interface ChunkProgress {
   id: string // "<chunkId>:<variant>"
@@ -51,11 +70,17 @@ class MemorizerDB extends Dexie {
   memories!: Table<Memory, string>
   attempts!: Table<Attempt, string>
   progress!: Table<ChunkProgress, string>
+  cards!: Table<CardRecord, string>
+  coach!: Table<CoachState, string>
   constructor() {
     super('memorizer')
     this.version(1).stores({ memories: 'id, updatedAt' })
     this.version(2).stores({ memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at' })
     this.version(3).stores({ memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at', progress: 'id, memoryId' })
+    this.version(4).stores({
+      memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at', progress: 'id, memoryId',
+      cards: 'id, memoryId, chunkId, due', coach: 'id, memoryId',
+    })
   }
 }
 export const db = new MemorizerDB()

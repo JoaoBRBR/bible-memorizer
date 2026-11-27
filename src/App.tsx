@@ -1,6 +1,8 @@
 import { NavLink, Route, Routes } from 'react-router-dom'
 import Home from './pages/Home'
 import Browse from './pages/Browse'
+import NewMemory from './pages/NewMemory'
+import MemoryView from './pages/MemoryView'
 
 const tab = ({ isActive }: { isActive: boolean }) =>
   `flex-1 flex flex-col items-center gap-1 py-2 rounded-xl border-2 text-xs uppercase tracking-wider ${
@@ -14,6 +16,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/bible/*" element={<Browse />} />
+          <Route path="/new" element={<NewMemory />} />
+          <Route path="/memory/:id" element={<MemoryView />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

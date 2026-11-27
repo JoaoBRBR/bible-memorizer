@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Route, Routes, useParams } from 'react-router-dom'
+import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { getBook, getVerses, type Book, isOldTestament, loadIndex, loadTranslation, type Translation, type TranslationInfo } from '../lib/bible'
 import { countInChapter, formatSelection } from '../lib/selection'
 import { useSelection, useSettings } from '../store'
@@ -76,21 +76,18 @@ function useBookSelection(t: Translation, bookId: string) {
 }
 
 function SelectionBar({ book, refs, onClear }: { book: Book; refs: string[]; onClear: () => void }) {
-  const [notice, setNotice] = useState(false)
-  useEffect(() => { setNotice(false) }, [refs.length])
+  const navigate = useNavigate()
   if (!refs.length) return null
   return (
     <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] mx-auto max-w-2xl px-4">
       <div className="card flex items-center justify-between gap-3 bg-white p-3">
         <div className="min-w-0">
           <div className="truncate font-black">{formatSelection(book, refs)}</div>
-          <div className="text-sm text-muted">
-            {notice ? 'Memories arrive in the next step!' : `${refs.length} verse${refs.length > 1 ? 's' : ''} selected`}
-          </div>
+          <div className="text-sm text-muted">{`${refs.length} verse${refs.length > 1 ? 's' : ''} selected`}</div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <button className="text-blue" onClick={onClear}>Clear</button>
-          <button className="btn" onClick={() => setNotice(true)}>Memorize</button>
+          <button className="btn" onClick={() => navigate('/new')}>Memorize</button>
         </div>
       </div>
     </div>

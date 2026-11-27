@@ -22,11 +22,25 @@ export interface Memory {
   chunks: Chunk[]
 }
 
+export interface Attempt {
+  id: string
+  memoryId: string
+  chunkId: string
+  game: 'type'
+  accuracy: number // 0..1
+  wpm: number
+  durationMs: number
+  hinted: boolean
+  at: number
+}
+
 class MemorizerDB extends Dexie {
   memories!: Table<Memory, string>
+  attempts!: Table<Attempt, string>
   constructor() {
     super('memorizer')
     this.version(1).stores({ memories: 'id, updatedAt' })
+    this.version(2).stores({ memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at' })
   }
 }
 export const db = new MemorizerDB()

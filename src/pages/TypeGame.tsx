@@ -1,0 +1,149 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { db, newId } from '../lib/db'
+import { initials, scoreTyping, wordsPerMinute, type Op, type TypingResult } from '../lib/typing'
+
+const PASS = 0.9
+
+const typedClass: Record<Op['kind'], string> = {
+  correct: '',
+  close: 'rounded bg-gold/30 px-0.5',
+  wrong: 'rounded bg-red/20 px-0.5 text-red',
+  extra: 'rounded bg-red/20 px-0.5 text-red line-through',
+  missing: 'hidden',
+}
+const expectedClass: Record<Op['kind'], string> = {
+  correct: '',
+  close: 'rounded bg-gold/30 px-0.5',
+  wrong: 'rounded bg-green-soft px-0.5',
+  missing: 'rounded bg-green-soft px-0.5 underline decoration-red decoration-2',
+  extra: 'hidden',
+}
+
+function Words({ ops, side }: { ops: Op[]; side: 'typed' | 'expected' }) {
+  const classes = side === 'typed' ? typedClass : expectedClass
+  return (
+    <p className="leading-8">
+      {ops.map((o, i) => (
+        <span key={i} className={`${classes[o.kind]} ${classes[o.kind] === 'hidden' ? '' : 'mr-1.5 inline-block'}`}>
+          {side === 'typed' ? o.typed : o.expected}
+        </span>
+      ))}
+    </p>
+  )
+}
+
+export default function TypeGame() {
+  const { id = '', chunkId = '' } = useParams()
+  const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
+  const [typed, setTyped] = useState('')
+  const [hint, setHint] = useState(false)
+  const [hinted, setHinted] = useState(false)
+  const [result, setResult] = useState<(TypingResult & { wpm: number }) | null>(null)
+  const startedAt = useRef<number | null>(null)
+
+  if (memory === undefined) return <p className="text-muted">Loading…</p>
+  const chunk = memory?.chunks.find((c) => c.id === chunkId)
+  if (!memory || !chunk) return (
+    <div className="flex flex-col gap-3"><Link to="/" className="text-blue">← Home</Link><p className="text-red">Chunk not found.</p></div>
+  )
+
+  const expected = chunk.segments.map((s) => s.text).join(' ')
+
+  const onChange = (value: string) => {
+    if (startedAt.current === null && value) startedAt.current = Date.now()
+    setTyped(value)
+  }
+
+  const check = async () => {
+    const durationMs = startedAt.current ? Date.now() - startedAt.current : 0
+    const r = scoreTyping(expected, typed)
+    const wpm = wordsPerMinute(typed.trim().length, durationMs)
+    setResult({ ...r, wpm })
+    await db.attempts.add({
+      id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'type',
+      accuracy: r.accuracy, wpm, durationMs, hinted, at: Date.now(),
+    })
+  }
+
+  const retry = () => {
+    setTyped(''); setResult(null); setHint(false); setHinted(false); startedAt.current = null
+  }
+
+  const pct = result ? Math.round(result.accuracy * 100) : 0
+  const passed = result ? result.accuracy >= PASS : false
+
+  return (
+    <div className="flex flex-col gap-4 pb-32">
+      <div className="flex items-center gap-3">
+        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label="Close">✕</Link>
+        <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">
+          <div className="h-full rounded-full bg-green transition-all" style={{ width: result ? `${pct}%` : typed ? '30%' : '0%' }} />
+        </div>
+      </div>
+
+      <div>
+        <p className="text-sm uppercase tracking-widest text-muted">Type it from memory</p>
+        <h1 className="text-2xl font-black">{chunk.title}</h1>
+      </div>
+
+      {!result && (
+        <>
+          {hint && <p className="card bg-blue-soft p-3 leading-7 tracking-wide text-blue">{initials(expected)}</p>}
+          <textarea
+            value={typed}
+            onChange={(e) => onChange(e.target.value)}
+            autoFocus
+            rows={7}
+            autoCapitalize="off" autoCorrect="off" spellCheck={false}
+            placeholder="Type the passage here…"
+            className="card w-full resize-none p-3 text-lg font-bold focus:border-blue focus:outline-none"
+          />
+          <p className="text-sm text-muted">Case, punctuation and accents don’t matter.</p>
+        </>
+      )}
+
+      {result && (
+        <>
+          <div className="flex flex-col gap-2">
+            <div>
+              <h2 className="mb-1 text-sm uppercase tracking-widest text-muted">You typed</h2>
+              <div className="card p-3"><Words ops={result.ops} side="typed" /></div>
+            </div>
+            <div>
+              <h2 className="mb-1 text-sm uppercase tracking-widest text-muted">Correct text</h2>
+              <div className="card p-3"><Words ops={result.ops} side="expected" /></div>
+            </div>
+          </div>
+          <p className="text-sm text-muted">
+            <span className="rounded bg-gold/30 px-1">close</span> = small typo (half credit) ·{' '}
+            <span className="rounded bg-green-soft px-1 underline decoration-red decoration-2">underlined</span> = word you forgot
+          </p>
+        </>
+      )}
+
+      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${result ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bg-red/10') : 'border-line bg-white'}`}>
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+          {!result ? (
+            <>
+              <button className="btn btn-ghost" onClick={() => { setHint(!hint); setHinted(true) }}>{hint ? 'Hide hint' : '💡 Hint'}</button>
+              <button className="btn" disabled={!typed.trim()} onClick={check}>Check</button>
+            </>
+          ) : (
+            <>
+              <div className={passed ? 'text-green-dark' : 'text-red'}>
+                <div className="text-xl font-black">{passed ? 'Great job!' : 'Keep going!'} {pct}%</div>
+                <div className="text-sm">{result.correct}/{result.expectedCount} words right{result.wpm ? ` · ${result.wpm} WPM` : ''}{hinted ? ' · hint used' : ''}</div>
+              </div>
+              <div className="flex gap-2">
+                <button className="btn btn-ghost" onClick={retry}>Retry</button>
+                <Link to={`/memory/${memory.id}`} className="btn">Done</Link>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { DEFAULT_GOAL } from './lib/daily'
 import type { Variant } from './lib/fade'
 import { detectLang, type Lang } from './lib/lang'
 import type { Theme } from './lib/theme'
@@ -16,6 +17,9 @@ interface SettingsState {
   setLang: (l: Lang) => void
   theme: Theme
   setTheme: (t: Theme) => void
+  /** Games per day before the coach pauses to say "goal reached". */
+  dailyGoal: number
+  setDailyGoal: (n: number) => void
 }
 export const useSettings = create<SettingsState>()(
   persist((set) => ({
@@ -27,6 +31,8 @@ export const useSettings = create<SettingsState>()(
     setLang: (lang) => set({ lang }),
     theme: 'system',
     setTheme: (theme) => set({ theme }),
+    dailyGoal: DEFAULT_GOAL,
+    setDailyGoal: (dailyGoal) => set({ dailyGoal }),
   }), {
     name: 'memorizer-settings',
   }),

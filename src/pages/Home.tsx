@@ -3,10 +3,12 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import SettingsSheet from '../components/SettingsSheet'
 import StreakCard from '../components/StreakCard'
+import { countToday } from '../lib/daily'
 import { db } from '../lib/db'
 import { useT } from '../lib/i18n'
 import { describePlan, planNext, summarizeInfos, useChunkInfos } from '../lib/learning'
 import { computeStreak } from '../lib/streak'
+import { useSettings } from '../store'
 
 /** The main screen: your streak, one big Play button, and a way into your memories. */
 export default function Home() {
@@ -14,6 +16,7 @@ export default function Home() {
   const navigate = useNavigate()
   const infos = useChunkInfos()
   const times = useLiveQuery(() => db.attempts.orderBy('at').keys() as Promise<number[]>)
+  const goal = useSettings((s) => s.dailyGoal)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   if (infos === undefined || times === undefined) return <p className="text-muted">{t('Loading…')}</p>
@@ -21,6 +24,8 @@ export default function Home() {
   const streak = computeStreak(times)
   const plan = planNext(infos)
   const sum = summarizeInfos(infos)
+  const today = countToday(times)
+  const reached = today >= goal
   const hasMemories = infos.length > 0
 
   return (
@@ -42,9 +47,18 @@ export default function Home() {
         <>
           <div className="flex flex-col items-center gap-2">
             <button className="btn w-full !py-6 !text-3xl" disabled={!plan} onClick={() => plan && navigate(plan.url)}>
-              ▶ {t('Play')}
+              ▶ {reached ? t('Play more') : t('Play')}
             </button>
             <p className="text-center text-sm text-muted">{describePlan(plan, sum.dueChunks, t)}</p>
+            <div className="mt-1 w-full" aria-label={t('Daily goal')}>
+              <div className="mb-1 flex justify-between text-sm font-extrabold">
+                <span>{reached ? `🎯 ${t('Daily goal reached!')}` : t('Today')}</span>
+                <span className={reached ? 'text-green-dark' : 'text-muted'}>{Math.min(today, goal)}/{goal}</span>
+              </div>
+              <div className="h-3 overflow-hidden rounded-full bg-line">
+                <div className="h-full rounded-full bg-green transition-all" style={{ width: `${Math.min(100, (today / goal) * 100)}%` }} />
+              </div>
+            </div>
           </div>
           <Link to="/memories" className="btn btn-blue w-full !py-4 !text-lg">📜 {t('My memories')}</Link>
         </>

@@ -5,6 +5,7 @@ import { applyTheme } from './lib/theme'
 import { useSettings } from './store'
 import Memories from './pages/Memories'
 import Home from './pages/Home'
+import DailyDone from './pages/DailyDone'
 import Browse from './pages/Browse'
 import NewMemory from './pages/NewMemory'
 import MemoryView from './pages/MemoryView'
@@ -39,6 +40,7 @@ export default function App() {
       <main className="flex-1 overflow-y-auto px-4 pb-6 pt-6">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/done" element={<DailyDone />} />
           <Route path="/memories" element={<Memories />} />
           <Route path="/bible/*" element={<Browse />} />
           <Route path="/new" element={<NewMemory />} />

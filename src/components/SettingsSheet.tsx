@@ -1,4 +1,5 @@
 import BackupSection from './BackupSection'
+import { GOAL_OPTIONS } from '../lib/daily'
 import { LANGS } from '../lib/lang'
 import { useT } from '../lib/i18n'
 import type { Theme } from '../lib/theme'
@@ -36,7 +37,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: {
 /** Small settings panel: interface language and theme. */
 export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   const t = useT()
-  const { lang, setLang, theme, setTheme } = useSettings()
+  const { lang, setLang, theme, setTheme, dailyGoal, setDailyGoal } = useSettings()
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 sm:items-center" role="dialog" aria-modal="true" aria-label={t('Settings')}>
       <button className="absolute inset-0 cursor-default" aria-label={t('Close')} onClick={onClose} />
@@ -52,6 +53,14 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
         <section className="flex flex-col gap-2">
           <h3 className="text-sm uppercase tracking-widest text-muted">{t('Theme')}</h3>
           <Segmented label={t('Theme')} value={theme} onChange={setTheme} options={THEMES.map((o) => ({ id: o.id, text: `${o.icon} ${t(o.label)}` }))} />
+        </section>
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm uppercase tracking-widest text-muted">{t('Daily goal')}</h3>
+          <Segmented
+            label={t('Daily goal')} value={String(dailyGoal)} onChange={(v) => setDailyGoal(Number(v))}
+            options={GOAL_OPTIONS.map((n) => ({ id: String(n), text: String(n) }))}
+          />
+          <p className="text-sm text-muted">{t('Games per day. After that you can still play more if you like.')}</p>
         </section>
         <BackupSection />
       </div>

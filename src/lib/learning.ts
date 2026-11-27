@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { advanceStage, pickTarget, stageToPlay, stageUrl, tierOf, variantFor, type Candidate, type GameKind, type Reason, type Variant } from './coach'
+import { countToday, justReachedGoal } from './daily'
 import { db, type CardRecord, type CoachState, type Memory } from './db'
 import { identityT, type TFn } from './lang'
 import type { SegmentScore } from './segments'
+import { useSettings } from '../store'
 import { mastery, ratingFor, retrievability, reviewCard } from './srs'
 
 export interface PlayResult {
@@ -131,10 +133,16 @@ export function useCoachParams() {
   }
 }
 
-/** "Continue" after a coached game: go to whatever the coach picks next in this memory. */
+/**
+ * "Continue" after a coached game: go to whatever the coach picks next in this memory, unless this
+ * game just completed today's goal. Then pause on the "goal reached" screen (playing on is optional).
+ */
 export function useContinue(memoryId: string) {
   const navigate = useNavigate()
   return async () => {
+    const goal = useSettings.getState().dailyGoal
+    const times = (await db.attempts.orderBy('at').keys()) as number[]
+    if (justReachedGoal(countToday(times), goal)) { navigate(`/done?m=${memoryId}`); return }
     const plan = await loadPlan(memoryId)
     navigate(plan ? plan.url : `/memory/${memoryId}`)
   }

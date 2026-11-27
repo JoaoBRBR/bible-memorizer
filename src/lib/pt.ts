@@ -67,6 +67,16 @@ export const PT: Record<string, string> = {
   'Back to original': 'Voltar ao original',
   'Save': 'Salvar',
 
+  // daily goal
+  'Daily goal': 'Meta diária',
+  'Games per day. After that you can still play more if you like.': 'Jogos por dia. Depois disso você ainda pode jogar mais, se quiser.',
+  'Today': 'Hoje',
+  'Daily goal reached!': 'Meta diária cumprida!',
+  'Play more': 'Jogar mais',
+  'Well done! You finished {n} games today.': 'Muito bem! Você terminou {n} jogos hoje.',
+  'Keep going': 'Continuar jogando',
+  'That is enough for today. Come back tomorrow!': 'Já é o bastante por hoje. Volte amanhã!',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

@@ -9,6 +9,7 @@ const BOOK_IDS = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NE
 const SOURCES = [
   { id: 'arc', name: 'Almeida Revista e Corrigida (test only)', lang: 'pt', license: 'copyrighted-local-test', file: 'data/local-test/ARC.json', testOnly: true },
   { id: 'ara', name: 'Almeida Revista e Atualizada (test only)', lang: 'pt', license: 'copyrighted-local-test', file: 'data/local-test/ARA.json', testOnly: true },
+  { id: 'nvi', name: 'Nova Versão Internacional (test only)', lang: 'pt', license: 'copyrighted-local-test', file: 'data/local-test/NVI.json', testOnly: true },
 ]
 
 mkdirSync('public/bibles', { recursive: true })

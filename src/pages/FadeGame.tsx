@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
 import {
-  LEVELS, MAX_LEVEL, emptyResult, gapCount, isScorable, judgeLetters, judgeWord, levelLabel, maskWord, nextLevel, pickGaps, wordScore,
+  LEVELS, MAX_LEVEL, emptyResult, isScorable, judgeLetters, judgeWord, levelLabel, maskWord, nextLevel, wordScore,
   type Judgement, type Variant, type WordResult,
 } from '../lib/fade'
 import { wordsPerMinute } from '../lib/typing'
@@ -45,7 +45,6 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
   )
 
   const restart = (l: number) => { setLevel(Math.min(Math.max(l, 0), MAX_LEVEL)); setRunKey((k) => k + 1) }
-  const totalWords = chunk.segments.reduce((n, sg) => n + sg.text.split(/\s+/).filter(isScorable).length, 0)
 
   const onFinish = async (summary: Summary, durationMs: number, typedChars: number): Promise<Outcome> => {
     const now = Date.now()
@@ -90,12 +89,12 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
         <p className="text-sm uppercase tracking-widest text-muted">Practice{coached ? ' · picked for you' : ''}</p>
         <h1 className="text-2xl font-black">{chunk.title}</h1>
         {coached ? (
-          <p className="mt-1 text-sm text-muted">{variant === 'type' ? 'Words' : 'First letters'} · {levelLabel(level, totalWords)}</p>
+          <p className="mt-1 text-sm text-muted">{variant === 'type' ? 'Words' : 'First letters'} · {levelLabel(level)}</p>
         ) : (
         <div className="mt-2 flex items-center gap-2 text-sm">
           <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level <= 0} onClick={() => restart(level - 1)} aria-label="Easier">◂</button>
           <span className="font-extrabold text-green-dark">🌱 Level {level + 1}/{LEVELS.length}</span>
-          <span className="text-muted">· {levelLabel(level, totalWords)}</span>
+          <span className="text-muted">· {levelLabel(level)}</span>
           <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level >= MAX_LEVEL} onClick={() => restart(level + 1)} aria-label="Harder">▸</button>
         </div>
         )}
@@ -128,20 +127,14 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
   const goNext = useContinue(memoryId)
   const verses = chunk.segments.map((seg) => ({ seg, words: seg.text.split(/\s+/).filter(Boolean) }))
 
-  const key = (v: number, w: number) => `${v}:${w}`
-
-  // Only the gaps are played; every other word is shown complete. Higher levels have more gaps.
-  const scorableTotal = verses.reduce((n, vs) => n + vs.words.filter(isScorable).length, 0)
-  const gaps = pickGaps(verses.map((v) => v.words), gapCount(level, scorableTotal), chunk.id)
-  const total = gaps.size
-
   const firstFrom = (v: number, w: number): [number, number] | null => {
     for (let vi = v; vi < verses.length; vi++)
       for (let wi = vi === v ? w : 0; wi < verses[vi].words.length; wi++)
-        if (gaps.has(key(vi, wi))) return [vi, wi]
+        if (isScorable(verses[vi].words[wi])) return [vi, wi]
     return null
   }
   const nextAfter = (v: number, w: number) => firstFrom(v, w + 1)
+  const total = verses.reduce((n, vs) => n + vs.words.filter(isScorable).length, 0)
 
   const [pos, setPos] = useState<[number, number] | null>(() => firstFrom(0, 0))
   const [results, setResults] = useState<Record<string, WordResult>>({})
@@ -157,14 +150,14 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
   const shakeTimer = useRef<number | undefined>(undefined)
 
   const finished = pos === null
-  // Gaps already settled = gaps before the current position.
+  // Words already settled = scorable words before the current position.
   const doneCount = (() => {
     if (!pos) return total
     let n = 0
     for (let vi = 0; vi <= pos[0]; vi++)
       for (let wi = 0; wi < verses[vi].words.length; wi++) {
         if (vi === pos[0] && wi >= pos[1]) break
-        if (gaps.has(key(vi, wi))) n++
+        if (isScorable(verses[vi].words[wi])) n++
       }
     return n
   })()
@@ -175,6 +168,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
   useEffect(() => { if (!finished) inputRef.current?.focus() }, [finished])
   useEffect(() => () => window.clearTimeout(shakeTimer.current), [])
 
+  const key = (v: number, w: number) => `${v}:${w}`
   const current = pos ? verses[pos[0]].words[pos[1]] : ''
 
   /** Record the current word with `patch`, then move on (or finish the run). */
@@ -195,12 +189,10 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
         revealed: list.filter((r) => r.revealed).length,
         close: list.filter((r) => !r.revealed && (r.close || r.mistakes > 0)).length,
         perfect: list.filter((r) => wordScore(r) === 1).length,
-        // Verses without gaps were only read, not recalled, so they are not scored.
-        segments: verses.flatMap(({ seg, words }, vi) => {
-          const idx = words.map((_, wi) => wi).filter((wi) => gaps.has(key(vi, wi)))
-          if (!idx.length) return []
-          const sumScores = idx.reduce((n, wi) => n + wordScore(all[key(vi, wi)] ?? emptyResult()), 0)
-          return [{ segId: seg.id, score: sumScores / idx.length }]
+        segments: verses.map(({ seg, words }, vi) => {
+          const scorableIdx = words.map((w, wi) => (isScorable(w) ? wi : -1)).filter((wi) => wi >= 0)
+          const sumScores = scorableIdx.reduce((n, wi) => n + wordScore(all[key(vi, wi)] ?? emptyResult()), 0)
+          return { segId: seg.id, score: scorableIdx.length ? sumScores / scorableIdx.length : 1 }
         }),
       }
       setSummary(sum)
@@ -245,7 +237,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
   const progressPct = total ? Math.round((Math.min(doneCount, total) / total) * 100) : 0
   const pct = summary ? Math.round(summary.score * 100) : 0
   const passed = summary ? summary.score >= PASS : false
-  const hideAll = LEVELS[Math.min(level, MAX_LEVEL)] >= 1
+  const hideAll = level >= MAX_LEVEL
 
   return (
     <>
@@ -254,7 +246,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
       </div>
       {!finished && (
         <p className="text-sm text-muted">
-          Fill in the gaps: {variant === 'type' ? 'type each missing word.' : 'type just the first letter of each missing word.'} Stuck? Tap the highlighted block to see it.
+          {variant === 'type' ? 'Type each word.' : 'Type just the first letter of each word.'} Stuck? Tap the highlighted block to see it.
         </p>
       )}
 
@@ -269,7 +261,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
                 const res = results[k]
                 const isCurrent = !!pos && pos[0] === vi && pos[1] === wi
                 const doneWord = !!res && !isCurrent && (finished || vi < (pos?.[0] ?? 0) || wi < (pos?.[1] ?? 0))
-                if (!isScorable(w) || !gaps.has(k) || doneWord) {
+                if (!isScorable(w) || doneWord) {
                   return (
                     <span key={wi} className={`mr-1.5 inline-block rounded-lg px-1 ${res?.revealed ? 'bg-gold/30' : ''}`}>{w}</span>
                   )
@@ -331,7 +323,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
                   {summary.perfect}/{summary.total} first try
                   {summary.revealed ? ` · ${summary.revealed} shown` : ''}
                   {outcome.change === 'down' ? ' · easier next time' : ''}
-                  {outcome.change === 'up' ? (coached ? ' · harder next time' : ` · next: ${levelLabel(outcome.level, scorableTotal)}`) : ''}
+                  {outcome.change === 'up' ? (coached ? ' · harder next time' : ` · next: ${levelLabel(outcome.level)}`) : ''}
                 </div>
               </div>
               <div className="flex shrink-0 gap-2">

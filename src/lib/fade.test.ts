@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   LEVELS, MAX_LEVEL, expectedFor, hash01, judgeLetters, judgeWord, maskWord, nextLevel, wordScore, isScorable,
-  gapCount, levelLabel, pickGaps,
 } from './fade'
 
 describe('hash01', () => {
@@ -99,69 +98,4 @@ describe('wordScore & nextLevel', () => {
   })
   it('respects a custom maximum level', () => expect(nextLevel(3, 1, 3)).toEqual({ level: 3, change: 'same' }))
   it('stays in between', () => expect(nextLevel(2, 0.7)).toEqual({ level: 2, change: 'same' }))
-})
-
-describe('gapCount', () => {
-  it('starts with 5 gaps and grows with each level, ending with every word', () => {
-    const counts = Array.from({ length: LEVELS.length }, (_, l) => gapCount(l, 60))
-    expect(counts[0]).toBe(5)
-    expect(counts[1]).toBe(10)
-    expect([...counts]).toEqual([...counts].sort((a, b) => a - b))
-    expect(counts[MAX_LEVEL]).toBe(60)
-  })
-  it('never exceeds the number of words, and never goes down in small chunks', () => {
-    const counts = Array.from({ length: LEVELS.length }, (_, l) => gapCount(l, 7))
-    expect(counts[0]).toBe(5)
-    expect(counts.every((n) => n <= 7)).toBe(true)
-    expect([...counts]).toEqual([...counts].sort((a, b) => a - b))
-    expect(gapCount(MAX_LEVEL, 7)).toBe(7)
-  })
-  it('handles tiny and empty chunks and out-of-range levels', () => {
-    expect(gapCount(0, 3)).toBe(3)
-    expect(gapCount(0, 0)).toBe(0)
-    expect(gapCount(99, 20)).toBe(20)
-    expect(gapCount(-1, 20)).toBe(5)
-  })
-})
-
-describe('pickGaps', () => {
-  const verses = [
-    ['Blessed', 'are', 'the', 'poor', 'in', 'spirit,'],
-    ['for', 'theirs', 'is', 'the', 'kingdom'],
-    ['Blessed', 'are', 'those', 'who', 'mourn'],
-    ['—', 'and', 'they', 'shall', 'be', 'comforted'],
-  ]
-  it('returns exactly the requested number of gaps', () => {
-    expect(pickGaps(verses, 5, 'c').size).toBe(5)
-    expect(pickGaps(verses, 0, 'c').size).toBe(0)
-  })
-  it('never picks punctuation-only tokens and caps at the number of real words', () => {
-    const all = pickGaps(verses, 999, 'c')
-    expect(all.size).toBe(22 - 1)
-    expect(all.has('3:0')).toBe(false)
-  })
-  it('spreads the first gaps over the verses, one per verse', () => {
-    const picked = pickGaps(verses, 4, 'c')
-    expect([...picked].map((k) => k.split(':')[0]).sort()).toEqual(['0', '1', '2', '3'])
-  })
-  it('is nested: gaps at a lower count are still gaps at a higher count', () => {
-    let prev = pickGaps(verses, 3, 'seed')
-    for (const n of [5, 8, 12, 21]) {
-      const cur = pickGaps(verses, n, 'seed')
-      for (const k of prev) expect(cur.has(k)).toBe(true)
-      prev = cur
-    }
-  })
-  it('is stable for the same seed', () => {
-    expect([...pickGaps(verses, 6, 'x')]).toEqual([...pickGaps(verses, 6, 'x')])
-  })
-})
-
-describe('levelLabel', () => {
-  it('describes gaps and clues for a chunk', () => {
-    expect(levelLabel(0, 60)).toBe('5 gaps · clue letters shown')
-    expect(levelLabel(5, 60)).toBe('all 60 words · no clue letters')
-    expect(levelLabel(0, 1)).toBe('all 1 words · clue letters shown')
-  })
-  it('works without a word count', () => expect(levelLabel(5)).toBe('no clue letters'))
 })

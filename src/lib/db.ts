@@ -29,7 +29,7 @@ export interface Attempt {
   id: string
   memoryId: string
   chunkId: string
-  game: 'type' | 'letters' | 'fade-type' | 'fade-letters' | 'order' | 'recite'
+  game: 'type' | 'letters' | 'fade-type' | 'fade-letters' | 'order' | 'recite' | 'chunks'
   accuracy: number // 0..1
   wpm: number
   durationMs: number

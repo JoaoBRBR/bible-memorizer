@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { hasChunkOrder } from '../lib/chunkOrder'
 import type { Memory } from '../lib/db'
 import { useT } from '../lib/i18n'
 import { describePlan, planFor, planNext, summarizeInfos, useChunkInfos, type ChunkInfo } from '../lib/learning'
@@ -54,6 +55,16 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
         <button className="btn !py-3.5 !text-lg" disabled={!plan} onClick={() => plan && navigate(plan.url)}>▶ {label}</button>
       </div>
 
+      {hasChunkOrder(memory.chunks) && (
+        <button className="card flex items-center gap-3 p-3 text-left" onClick={() => navigate(`/memory/${memory.id}/chunks`)}>
+          <span className="text-3xl" aria-hidden>🧩</span>
+          <span>
+            <span className="block font-black">{t('Chunk order')}</span>
+            <span className="block text-sm text-muted">{t('Do you remember how the sections follow each other?')}</span>
+          </span>
+        </button>
+      )}
+
       <p className="text-center text-sm text-muted">{t('Tap a level to play. The games start easy and get harder as you improve.')}</p>
 
       {lockedHint && <p role="status" className="card bg-blue-soft p-3 text-center text-sm text-blue">{lockedHint}</p>}
@@ -70,6 +81,15 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
                 <div className="mb-2 animate-bounce rounded-xl border-2 border-line bg-surface px-3 py-1 text-sm font-black uppercase tracking-wider text-green-dark shadow-[0_2px_0_var(--color-line)]">
                   {label}
                 </div>
+              )}
+              <div className="relative">
+              {info.icon && (
+                <span
+                  className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-4xl leading-none ${offset > 0 ? '-left-11' : '-right-11'} ${info.locked ? 'opacity-40 grayscale' : ''}`}
+                  aria-hidden
+                >
+                  {info.icon}
+                </span>
               )}
               <button
                 onClick={() => {
@@ -93,11 +113,12 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
                   className="absolute flex items-center justify-center rounded-full text-3xl font-black text-white"
                   style={{ inset: STROKE + 5, background: look.face, boxShadow: `0 5px 0 ${look.edge}` }}
                 >
-                  {info.locked ? '🔒' : info.icon ?? i + 1}
+                  {info.locked ? '🔒' : i + 1}
                 </span>
                 {info.mastery >= MASTERED && <span className="absolute -right-1 -top-1 text-2xl" aria-label={t('Memorized')}>👑</span>}
                 {due && <span className="absolute -right-1 top-0 h-5 w-5 rounded-full border-2 border-white bg-red" aria-label={t('Due for review')} />}
               </button>
+              </div>
               <div className="mt-3 text-center">
                 <div className="line-clamp-2 text-sm font-extrabold leading-tight">{info.title}</div>
                 <div className="mt-0.5 text-xs text-muted">
@@ -110,7 +131,7 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
                     {planFor(info).variant.emoji} {t(planFor(info).variant.label)}
                   </div>
                 )}
-                {!info.cleared && infos[i + 1]?.locked && (
+                {!info.locked && !info.cleared && infos[i + 1]?.locked && (
                   <div className="mt-0.5 text-xs font-extrabold text-blue">
                     🔓 {t(info.stepsToClear === 1 ? '{n} step to unlock the next' : '{n} steps to unlock the next', { n: info.stepsToClear })}
                   </div>

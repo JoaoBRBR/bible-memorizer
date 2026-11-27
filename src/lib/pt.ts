@@ -126,6 +126,11 @@ export const PT: Record<string, string> = {
   'Done marking': 'Terminei de marcar',
   '= words you marked as missed': '= palavras que você marcou como erradas',
 
+  // chunk order
+  'Chunk order': 'Ordem dos trechos',
+  'Do you remember how the sections follow each other?': 'Você lembra como as seções se seguem?',
+  'Put the chunks in the order they come in. Tap one to place it, tap a placed one to take it back.': 'Coloque os trechos na ordem em que aparecem. Toque em um para colocá-lo, toque em um colocado para retirá-lo.',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

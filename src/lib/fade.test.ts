@@ -96,5 +96,6 @@ describe('wordScore & nextLevel', () => {
     expect(nextLevel(3, 0.3)).toEqual({ level: 2, change: 'down' })
     expect(nextLevel(0, 0.1)).toEqual({ level: 0, change: 'same' })
   })
+  it('respects a custom maximum level', () => expect(nextLevel(3, 1, 3)).toEqual({ level: 3, change: 'same' }))
   it('stays in between', () => expect(nextLevel(2, 0.7)).toEqual({ level: 2, change: 'same' }))
 })

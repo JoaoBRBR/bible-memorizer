@@ -48,10 +48,12 @@ export default function MemoryView() {
             <h2 className="font-extrabold">{c.title}</h2>
             <div className="flex flex-wrap items-center gap-2">
               <Link to={`/memory/${memory.id}/fade/${c.id}/${fadeVariant}`} className="btn !px-3 !py-1.5 !text-xs">▶ Practice</Link>
+              <Link to={`/memory/${memory.id}/order/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔀 Word order</Link>
               <Link to={`/memory/${memory.id}/letters/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔤 First letters</Link>
               <Link to={`/memory/${memory.id}/type/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">⌨ Type it</Link>
               <span className="ml-auto flex gap-3 text-sm text-green-dark">
                 <span title="Practice level for this chunk">🌱 Lv {(progress?.find((p) => p.id === `${c.id}:${fadeVariant}`)?.level ?? 0) + 1}/{LEVELS.length}</span>
+                {best(attempts, c.id, 'order') !== null && <span title="Best word-order score">🔀 {best(attempts, c.id, 'order')}%</span>}
                 {best(attempts, c.id, 'letters') !== null && <span title="Best first-letters score">🔤 {best(attempts, c.id, 'letters')}%</span>}
                 {best(attempts, c.id, 'type') !== null && <span title="Best typing score">⌨ {best(attempts, c.id, 'type')}%</span>}
               </span>

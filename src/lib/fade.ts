@@ -78,8 +78,8 @@ export const LEVEL_UP_AT = 0.85
 export const LEVEL_DOWN_BELOW = 0.5
 
 /** Move up after a strong run, down after a weak one, otherwise stay. */
-export function nextLevel(level: number, score: number): { level: number; change: 'up' | 'down' | 'same' } {
-  if (score >= LEVEL_UP_AT && level < MAX_LEVEL) return { level: level + 1, change: 'up' }
+export function nextLevel(level: number, score: number, max: number = MAX_LEVEL): { level: number; change: 'up' | 'down' | 'same' } {
+  if (score >= LEVEL_UP_AT && level < max) return { level: level + 1, change: 'up' }
   if (score < LEVEL_DOWN_BELOW && level > 0) return { level: level - 1, change: 'down' }
   return { level, change: 'same' }
 }

@@ -1,12 +1,49 @@
-import { isScorable } from './fade'
+import { hash01, isScorable } from './fade'
 import { normalize } from './typing'
 
-/** Extra words mixed in at each level. */
-export const DECOY_COUNTS = [0, 2, 4, 6] as const
+/** Extra (wrong) words mixed into the bank at each level. Only the last two levels have any. */
+export const DECOY_COUNTS = [0, 0, 0, 0, 2, 4] as const
 export const ORDER_MAX = DECOY_COUNTS.length - 1
 
-export const orderLevelLabel = (level: number) =>
-  DECOY_COUNTS[level] === 0 ? 'only the right words' : `${DECOY_COUNTS[level]} extra words`
+/**
+ * How many words of EACH verse are gaps at each level: a few at the start, then more and more,
+ * ending with whole verses. The other words are already in place.
+ */
+const GAP_PLAN: Array<{ count: number } | { fraction: number }> = [
+  { count: 5 }, { count: 8 }, { fraction: 0.5 }, { fraction: 0.75 }, { fraction: 1 }, { fraction: 1 },
+]
+
+/** Gap words in a verse of `words` words. Never decreases as the level rises, never exceeds the verse. */
+export function orderGapCount(level: number, words: number): number {
+  const top = Math.min(Math.max(level, 0), ORDER_MAX)
+  let n = 0
+  for (let i = 0; i <= top; i++) {
+    const step = GAP_PLAN[i]
+    const want = 'count' in step ? step.count : Math.ceil(words * step.fraction)
+    n = Math.max(n, Math.min(words, want))
+  }
+  return n
+}
+
+/**
+ * Which words of a verse are gaps (indices into `words`). Nested: raising `count` only ever adds
+ * gaps, so a word that was a gap stays a gap at higher levels.
+ */
+export function pickVerseGaps(words: string[], count: number, seed: string): number[] {
+  return words
+    .map((w, wi) => ({ w, wi, rank: hash01(`${seed}:${wi}`) }))
+    .filter((x) => isScorable(x.w))
+    .sort((a, b) => a.rank - b.rank || a.wi - b.wi)
+    .slice(0, Math.max(0, count))
+    .map((x) => x.wi)
+    .sort((a, b) => a - b)
+}
+
+const LEVEL_LABELS = [
+  '5 gaps per verse', '8 gaps per verse', 'half of each verse', 'most of each verse',
+  'whole verses · 2 extra words', 'whole verses · 4 extra words',
+] as const
+export const orderLevelLabel = (level: number) => LEVEL_LABELS[Math.min(Math.max(level, 0), ORDER_MAX)]
 
 /** Fisher-Yates shuffle; returns a new array. */
 export function shuffle<T>(items: readonly T[], rng: () => number = Math.random): T[] {

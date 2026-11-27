@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { DECOY_COUNTS, ORDER_MAX, isSolved, markOrder, pickDecoys, runScore, shuffle, shuffleUnsolved, verseScore } from './order'
+import {
+  DECOY_COUNTS, ORDER_MAX, isSolved, markOrder, orderGapCount, orderLevelLabel, pickDecoys, pickVerseGaps, runScore, shuffle, shuffleUnsolved, verseScore,
+} from './order'
 
 // deterministic rng
 const seq = (...xs: number[]) => { let i = 0; return () => xs[i++ % xs.length] }
@@ -68,5 +70,59 @@ describe('scoring', () => {
   it('levels add decoys', () => {
     expect(DECOY_COUNTS[0]).toBe(0)
     expect(ORDER_MAX).toBe(DECOY_COUNTS.length - 1)
+  })
+})
+
+describe('orderGapCount', () => {
+  it('starts with 5 gaps per verse and grows, ending with the whole verse', () => {
+    const counts = Array.from({ length: ORDER_MAX + 1 }, (_, l) => orderGapCount(l, 20))
+    expect(counts).toEqual([5, 8, 10, 15, 20, 20])
+  })
+  it('never exceeds the verse and never decreases', () => {
+    for (const n of [1, 3, 5, 7, 12]) {
+      const counts = Array.from({ length: ORDER_MAX + 1 }, (_, l) => orderGapCount(l, n))
+      expect(counts.every((c) => c <= n && c >= 1)).toBe(true)
+      expect([...counts]).toEqual([...counts].sort((a, b) => a - b))
+      expect(counts[ORDER_MAX]).toBe(n)
+    }
+  })
+  it('makes a short verse fully a puzzle at the first level', () => expect(orderGapCount(0, 4)).toBe(4))
+  it('clamps levels and handles empty verses', () => {
+    expect(orderGapCount(-5, 20)).toBe(5)
+    expect(orderGapCount(99, 20)).toBe(20)
+    expect(orderGapCount(0, 0)).toBe(0)
+  })
+})
+
+describe('pickVerseGaps', () => {
+  const words = ['Blessed', 'are', 'the', 'poor', 'in', 'spirit,', '—', 'for', 'theirs', 'is', 'the', 'kingdom']
+  it('returns the requested number of word indices, in order, skipping punctuation-only tokens', () => {
+    const g = pickVerseGaps(words, 5, 'v')
+    expect(g).toHaveLength(5)
+    expect([...g]).toEqual([...g].sort((a, b) => a - b))
+    expect(g).not.toContain(6)
+    expect(pickVerseGaps(words, 99, 'v')).toHaveLength(11)
+  })
+  it('is nested: gaps at a lower count are still gaps at a higher count', () => {
+    let prev = pickVerseGaps(words, 2, 'seed')
+    for (const n of [4, 6, 9, 11]) {
+      const cur = pickVerseGaps(words, n, 'seed')
+      for (const i of prev) expect(cur).toContain(i)
+      prev = cur
+    }
+  })
+  it('is stable for a seed and differs between seeds', () => {
+    expect(pickVerseGaps(words, 5, 'a')).toEqual(pickVerseGaps(words, 5, 'a'))
+    const seeds = ['a', 'b', 'c', 'd', 'e'].map((x) => pickVerseGaps(words, 5, x).join())
+    expect(new Set(seeds).size).toBeGreaterThan(1)
+  })
+})
+
+describe('levels', () => {
+  it('only the last two levels have decoys, increasing', () => {
+    expect([...DECOY_COUNTS]).toEqual([0, 0, 0, 0, 2, 4])
+  })
+  it('every level has a label', () => {
+    for (let l = 0; l <= ORDER_MAX; l++) expect(orderLevelLabel(l).length).toBeGreaterThan(0)
   })
 })

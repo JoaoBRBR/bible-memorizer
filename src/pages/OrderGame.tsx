@@ -7,7 +7,7 @@ import type { SegmentScore } from '../lib/segments'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
 import { isScorable, nextLevel } from '../lib/fade'
 import {
-  DECOY_COUNTS, ORDER_MAX, isSolved, markOrder, orderLevelLabel, pickDecoys, runScore, shuffleUnsolved, verseScore,
+  DECOY_COUNTS, ORDER_MAX, orderGapCount, orderLevelLabel, pickDecoys, pickVerseGaps, runScore, shuffleUnsolved, verseScore,
 } from '../lib/order'
 import { normalize } from '../lib/typing'
 
@@ -16,12 +16,13 @@ const spring = { type: 'spring', stiffness: 520, damping: 38 } as const
 
 interface Chip { id: string; text: string; decoy: boolean }
 interface Round {
+  gapIdx: number[] // word indices of this verse that are gaps (the rest are already in place)
   chips: Chip[]
   bank: string[] // chip ids in display order (placed ones keep a ghost slot)
-  placed: string[]
+  filled: Record<number, string> // gap word index -> chip id
   status: 'building' | 'wrong' | 'correct'
-  marks: boolean[]
-  firstCorrect: number | null // right words when the verse was first completely filled in
+  marks: Record<number, boolean> // gap word index -> right word?
+  firstCorrect: number | null // right gaps when every gap was first filled in
   shown: boolean
   hints: number
   hinted: string[] // chip ids placed by a hint
@@ -109,12 +110,13 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
 
   const makeRound = (vi: number): Round => {
     const words = verses[vi].words
-    const real: Chip[] = words.map((text, i) => ({ id: `${vi}:${i}`, text, decoy: false }))
+    const gapIdx = pickVerseGaps(words, orderGapCount(level, words.length), `${chunk.id}:${vi}`)
+    const real: Chip[] = gapIdx.map((wi) => ({ id: `${vi}:${wi}`, text: words[wi], decoy: false }))
     const decoys: Chip[] = pickDecoys(pool, words, DECOY_COUNTS[level]).map((text, i) => ({ id: `${vi}:d${i}`, text, decoy: true }))
     const chips = [...real, ...decoys]
     const natural = real.map((c) => c.id).join()
     const bank = shuffleUnsolved(chips.map((c) => c.id), (a) => a.filter((x) => !x.includes(':d')).join() === natural)
-    return { chips, bank, placed: [], status: 'building', marks: [], firstCorrect: null, shown: false, hints: 0, hinted: [] }
+    return { gapIdx, chips, bank, filled: {}, status: 'building', marks: {}, firstCorrect: null, shown: false, hints: 0, hinted: [] }
   }
 
   const [vi, setVi] = useState(0)
@@ -132,49 +134,66 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
 
   useEffect(() => { cardRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, [vi])
 
-  /** New round state for `placed`; once every slot is filled the verse is judged straight away. */
-  const settleRound = (r: Round, placed: string[]): Round => {
-    const base: Round = { ...r, placed, marks: [], status: 'building' }
-    if (placed.length !== words.length) return base
-    const marks = markOrder(words, placed.map((cid) => chipById.get(cid)!.text))
-    return {
-      ...base,
-      marks,
-      firstCorrect: r.firstCorrect ?? marks.filter(Boolean).length,
-      status: isSolved(marks, words.length) ? 'correct' : 'wrong',
-    }
+  const gapIdx = round.gapIdx
+  const slotOf = (cid: string) => gapIdx.find((wi) => round.filled[wi] === cid)
+  const isRight = (wi: number, filled: Record<number, string> = round.filled) => {
+    const cid = filled[wi]
+    return cid !== undefined && normalize(chipById.get(cid)!.text) === normalize(words[wi])
+  }
+  const nextEmpty = gapIdx.find((wi) => !(wi in round.filled))
+
+  /** New round state for `filled`; once every gap is filled the verse is judged straight away. */
+  const settleRound = (r: Round, filled: Record<number, string>): Round => {
+    const base: Round = { ...r, filled, marks: {}, status: 'building' }
+    if (!gapIdx.every((wi) => wi in filled)) return base
+    const marks: Record<number, boolean> = {}
+    for (const wi of gapIdx) marks[wi] = isRight(wi, filled)
+    const right = gapIdx.filter((wi) => marks[wi]).length
+    return { ...base, marks, firstCorrect: r.firstCorrect ?? right, status: right === gapIdx.length ? 'correct' : 'wrong' }
   }
 
+  /** A tapped word goes into the first empty gap. */
   const place = (cid: string) => {
-    if (round.status === 'correct' || round.placed.includes(cid) || round.placed.length >= words.length) return
-    setRound(settleRound(round, [...round.placed, cid]))
+    if (round.status === 'correct' || slotOf(cid) !== undefined || nextEmpty === undefined) return
+    setRound(settleRound(round, { ...round.filled, [nextEmpty]: cid }))
   }
-  const unplace = (cid: string) => {
+  const unplace = (wi: number) => {
     if (round.status === 'correct') return
-    setRound(settleRound(round, round.placed.filter((x) => x !== cid)))
+    const filled = { ...round.filled }
+    delete filled[wi]
+    setRound(settleRound(round, filled))
   }
 
-  /** Place the next correct word (taking back anything wrong that is in the way). Costs a point. */
+  /** Fill the first empty or wrong gap with its right word (taking it back from a wrong gap if needed). Costs a point. */
   const hint = () => {
     if (round.status === 'correct') return
-    const marks = markOrder(words, round.placed.map((cid) => chipById.get(cid)!.text))
-    const wrongAt = marks.indexOf(false)
-    const k = wrongAt === -1 ? marks.length : wrongAt
-    if (k >= words.length) return
-    const keep = round.placed.slice(0, k)
-    const chip = round.chips.find((c) => !c.decoy && !keep.includes(c.id) && normalize(c.text) === normalize(words[k]))
+    const wi = gapIdx.find((g) => !isRight(g))
+    if (wi === undefined) return
+    const want = normalize(words[wi])
+    const chip = round.chips.find((c) => {
+      if (c.decoy || normalize(c.text) !== want) return false
+      const at = slotOf(c.id)
+      return at === undefined || !isRight(at)
+    })
     if (!chip) return
-    setRound(settleRound({ ...round, hints: round.hints + 1, hinted: [...round.hinted, chip.id] }, [...keep, chip.id]))
+    const filled = { ...round.filled }
+    const from = slotOf(chip.id)
+    if (from !== undefined) delete filled[from]
+    filled[wi] = chip.id
+    setRound(settleRound({ ...round, hints: round.hints + 1, hinted: [...round.hinted, chip.id] }, filled))
   }
 
   const show = () => {
-    setRound({ ...round, placed: words.map((_, i) => `${vi}:${i}`), marks: words.map(() => true), status: 'correct', shown: true })
+    const filled: Record<number, string> = {}
+    const marks: Record<number, boolean> = {}
+    for (const wi of gapIdx) { filled[wi] = `${vi}:${wi}`; marks[wi] = true }
+    setRound({ ...round, filled, marks, status: 'correct', shown: true })
   }
 
   const next = () => {
-    const score = verseScore(round.firstCorrect ?? 0, words.length, round.shown, round.hints)
+    const score = verseScore(round.firstCorrect ?? 0, gapIdx.length, round.shown, round.hints)
     const entry = {
-      segId: verses[vi].seg.id, score, words: words.length, shown: round.shown, hints: round.hints,
+      segId: verses[vi].seg.id, score, words: gapIdx.length, shown: round.shown, hints: round.hints,
       weak: round.shown || round.hints > 0 || score < 1,
     }
     const all = [...done, entry]
@@ -220,7 +239,7 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
       <div className="h-3 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full bg-green transition-all" style={{ width: `${progressPct}%` }} />
       </div>
-      {!finished && <p className="text-sm text-muted">Tap the words in the right order, and the verse checks itself. Tap a placed word to take it back. Hints and Show cost points and bring the verse back sooner.</p>}
+      {!finished && <p className="text-sm text-muted">Fill the gaps with the missing words, in the right places. The verse checks itself when the last gap is filled. Tap a placed word to take it back. Hints and Show cost points and bring the verse back sooner.</p>}
 
       <div className="flex flex-col gap-3">
         {verses.map(({ seg }, i) => {
@@ -237,16 +256,26 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
           return (
             <div key={seg.id} ref={cardRef} className="flex scroll-mt-4 flex-col gap-3">
               <div className="text-sm font-black text-blue">{seg.chapter}:{seg.verse}</div>
-              {/* answer area */}
-              <div className="card flex min-h-20 flex-wrap content-start gap-2 p-3">
-                {round.placed.length === 0 && <span className="m-auto text-muted">Build the verse here</span>}
-                {round.placed.map((cid, pi) => {
+              {/* the verse: words already in place, and the gaps to fill */}
+              <div className="card flex flex-wrap items-center gap-x-2 gap-y-2 p-3 text-lg font-bold">
+                {words.map((w, wi) => {
+                  if (!gapIdx.includes(wi)) return <span key={wi} className="px-1 py-2">{w}</span>
+                  const cid = round.filled[wi]
+                  if (cid === undefined) {
+                    return (
+                      <span
+                        key={wi}
+                        aria-label="Gap"
+                        className={`inline-block h-11 min-w-16 rounded-xl border-2 border-dashed ${wi === nextEmpty ? 'border-blue bg-blue-soft' : 'border-line bg-snow'}`}
+                      />
+                    )
+                  }
                   const chip = chipById.get(cid)!
-                  const good = round.status === 'correct' || (round.marks.length > 0 && round.marks[pi])
-                  const kind = round.hinted.includes(cid) && (good || !round.marks.length) ? 'hint'
-                    : good ? 'ok' : round.marks.length ? 'bad' : 'plain'
+                  const bad = round.marks[wi] === false
+                  const good = round.status === 'correct' || round.marks[wi] === true
+                  const kind = round.hinted.includes(cid) && !bad ? 'hint' : good ? 'ok' : bad ? 'bad' : 'plain'
                   return (
-                    <motion.button key={cid} layoutId={`${memory.id}:${cid}`} transition={spring} onClick={() => unplace(cid)} className={chipClass(kind)}>
+                    <motion.button key={cid} layoutId={`${memory.id}:${cid}`} transition={spring} onClick={() => unplace(wi)} className={chipClass(kind)}>
                       {chip.text}
                     </motion.button>
                   )
@@ -256,7 +285,7 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
               <div className="flex flex-wrap justify-center gap-2 pt-1">
                 {round.bank.map((cid) => {
                   const chip = chipById.get(cid)!
-                  return round.placed.includes(cid) ? (
+                  return slotOf(cid) !== undefined ? (
                     <div key={cid} className="rounded-2xl border-2 border-line bg-snow px-3 py-2 text-lg font-bold opacity-60" aria-hidden>
                       <span className="invisible">{chip.text}</span>
                     </div>

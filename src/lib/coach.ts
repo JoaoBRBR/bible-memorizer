@@ -6,8 +6,8 @@ export interface Stage { game: GameKind; level: number; tier: Tier; label: strin
 
 /** From easiest to hardest. The coach walks a chunk up (or back down) this ladder. */
 export const LADDER: Stage[] = [
-  { game: 'order', level: 0, tier: 1, label: 'Word order' },
-  { game: 'order', level: 2, tier: 1, label: 'Word order with extra words' },
+  { game: 'order', level: 0, tier: 1, label: 'Word order, a few gaps' },
+  { game: 'order', level: 2, tier: 1, label: 'Word order, more gaps' },
   { game: 'fade-letters', level: 0, tier: 2, label: 'First letters' },
   { game: 'fade-letters', level: 2, tier: 2, label: 'First letters, fading' },
   { game: 'fade-type', level: 1, tier: 2, label: 'Typing, fading' },

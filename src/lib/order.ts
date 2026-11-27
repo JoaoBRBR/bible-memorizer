@@ -46,10 +46,13 @@ export function markOrder(expected: string[], placed: string[]): boolean[] {
 export const isSolved = (marks: boolean[], expectedLength: number) =>
   marks.length === expectedLength && marks.every(Boolean)
 
-/** Share of words right on the FIRST check; 0 if the answer was shown. */
-export function verseScore(correctOnFirstCheck: number, total: number, shown: boolean): number {
+/**
+ * Share of words you earned: right on the FIRST full attempt, minus every hint used.
+ * 0 if the answer was shown.
+ */
+export function verseScore(correctOnFirstCheck: number, total: number, shown: boolean, hints = 0): number {
   if (shown || total <= 0) return 0
-  return Math.min(1, Math.max(0, correctOnFirstCheck / total))
+  return Math.min(1, Math.max(0, (correctOnFirstCheck - hints) / total))
 }
 
 /** Run score: verses weighted by their word count. */

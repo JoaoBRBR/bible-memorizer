@@ -56,6 +56,11 @@ describe('scoring', () => {
     expect(verseScore(5, 4, false)).toBe(1)
     expect(verseScore(0, 0, false)).toBe(0)
   })
+  it('each hint costs one word, never below 0', () => {
+    expect(verseScore(4, 4, false, 1)).toBe(0.75)
+    expect(verseScore(4, 4, false, 4)).toBe(0)
+    expect(verseScore(2, 4, false, 3)).toBe(0)
+  })
   it('run score weighs verses by length', () => {
     expect(runScore([{ score: 1, words: 3 }, { score: 0, words: 1 }])).toBe(0.75)
     expect(runScore([])).toBe(0)

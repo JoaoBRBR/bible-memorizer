@@ -78,10 +78,18 @@ export function scoreTyping(expectedText: string, typedText: string): TypingResu
 
 const INITIAL = /^([^\p{L}\p{N}]*)([\p{L}\p{N}])[\p{L}\p{N}'’]*(.*)$/u
 
-/** "Blessed," -> "B,"  (first letter of one word, keeping surrounding punctuation). */
+/**
+ * "Blessed," -> "B,"  (first letter of one word, keeping surrounding punctuation).
+ * Hyphenated words keep a letter per part: "Bem-aventurados," -> "B-a,".
+ */
 export function initialOf(word: string): string {
-  const m = word.match(INITIAL)
-  return m ? `${m[1]}${m[2]}${m[3]}` : word
+  return word
+    .split(/([-–—])/)
+    .map((part) => {
+      const m = part.match(INITIAL)
+      return m ? `${m[1]}${m[2]}${m[3]}` : part
+    })
+    .join('')
 }
 
 /** "Blessed are the poor." -> "B a t p." */

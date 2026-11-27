@@ -59,6 +59,12 @@ describe('initialOf', () => {
     expect(initialOf('espírito;')).toBe('e;')
     expect(initialOf('“Hello”')).toBe('“H”')
   })
+  it('keeps one letter per hyphenated part', () => {
+    expect(initialOf('Bem-aventurados')).toBe('B-a')
+    expect(initialOf('Bem-aventurados,')).toBe('B-a,')
+    expect(initialOf('mãe–filha')).toBe('m–f')
+  })
+  it('works inside a sentence', () => expect(initials('Bem-aventurados os pobres')).toBe('B-a o p'))
   it('leaves non-words untouched', () => expect(initialOf('—')).toBe('—'))
 })
 

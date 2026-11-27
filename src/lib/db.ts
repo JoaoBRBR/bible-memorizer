@@ -26,7 +26,7 @@ export interface Attempt {
   id: string
   memoryId: string
   chunkId: string
-  game: 'type'
+  game: 'type' | 'letters'
   accuracy: number // 0..1
   wpm: number
   durationMs: number

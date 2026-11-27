@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { initials, isClose, normalize, scoreTyping, tokenize, wordsPerMinute } from './typing'
+import { initialOf, initials, isClose, normalize, scoreTyping, tokenize, wordsPerMinute } from './typing'
 
 const T = 'Bem-aventurados os pobres de espírito, porque deles é o Reino dos céus;'
 
@@ -51,6 +51,15 @@ describe('scoreTyping', () => {
 describe('initials', () => {
   it('keeps first letters and trailing punctuation', () => expect(initials('Blessed are the poor, for theirs.')).toBe('B a t p, f t.'))
   it('keeps leading quotes', () => expect(initials('“Hello” world')).toBe('“H” w'))
+})
+
+describe('initialOf', () => {
+  it('keeps the first letter and punctuation', () => {
+    expect(initialOf('Blessed,')).toBe('B,')
+    expect(initialOf('espírito;')).toBe('e;')
+    expect(initialOf('“Hello”')).toBe('“H”')
+  })
+  it('leaves non-words untouched', () => expect(initialOf('—')).toBe('—'))
 })
 
 describe('wordsPerMinute', () => {

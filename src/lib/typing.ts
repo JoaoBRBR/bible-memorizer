@@ -76,16 +76,17 @@ export function scoreTyping(expectedText: string, typedText: string): TypingResu
   return { ops, accuracy, correct, close, wrong, missing, extra, expectedCount: n }
 }
 
-/** "Blessed are the poor." -> "B a t p." (first letter of each word, keeping trailing punctuation). */
+const INITIAL = /^([^\p{L}\p{N}]*)([\p{L}\p{N}])[\p{L}\p{N}'’]*(.*)$/u
+
+/** "Blessed," -> "B,"  (first letter of one word, keeping surrounding punctuation). */
+export function initialOf(word: string): string {
+  const m = word.match(INITIAL)
+  return m ? `${m[1]}${m[2]}${m[3]}` : word
+}
+
+/** "Blessed are the poor." -> "B a t p." */
 export function initials(text: string): string {
-  return text
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => {
-      const m = w.match(/^([^\p{L}\p{N}]*)([\p{L}\p{N}])[\p{L}\p{N}'’]*(.*)$/u)
-      return m ? `${m[1]}${m[2]}${m[3]}` : w
-    })
-    .join(' ')
+  return text.split(/\s+/).filter(Boolean).map(initialOf).join(' ')
 }
 
 /** Typing speed: standard "word" = 5 characters. */

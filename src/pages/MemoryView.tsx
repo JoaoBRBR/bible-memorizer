@@ -7,6 +7,7 @@ import { LEVELS } from '../lib/fade'
 import { useChunkInfos } from '../lib/learning'
 import { useSettings } from '../store'
 import MemoryPath from './MemoryPath'
+import MemoryRead from './MemoryRead'
 
 /** Best accuracy (%) for a chunk in one game, or null if never played. */
 function best(attempts: Attempt[] | undefined, chunkId: string, game: Attempt['game']): number | null {
@@ -14,7 +15,13 @@ function best(attempts: Attempt[] | undefined, chunkId: string, game: Attempt['g
   return scores.length ? Math.round(Math.max(...scores) * 100) : null
 }
 
-type View = 'path' | 'details'
+type View = 'path' | 'details' | 'read'
+
+const TABS: { id: View; label: string }[] = [
+  { id: 'path', label: '🗺️ Path' },
+  { id: 'details', label: '📋 Details' },
+  { id: 'read', label: '📖 Read' },
+]
 
 export default function MemoryView() {
   const { id = '' } = useParams()
@@ -38,20 +45,22 @@ export default function MemoryView() {
       </div>
 
       <div className="flex rounded-xl border-2 border-line p-0.5 text-center text-sm" role="tablist">
-        {(['path', 'details'] as const).map((v) => (
+        {TABS.map((t) => (
           <button
-            key={v}
+            key={t.id}
             role="tab"
-            aria-selected={view === v}
-            onClick={() => setView(v)}
-            className={`flex-1 rounded-lg px-3 py-1.5 capitalize ${view === v ? 'bg-blue text-white' : 'text-muted'}`}
+            aria-selected={view === t.id}
+            onClick={() => setView(t.id)}
+            className={`flex-1 rounded-lg px-3 py-1.5 ${view === t.id ? 'bg-blue text-white' : 'text-muted'}`}
           >
-            {v === 'path' ? '🗺️ Path' : '📋 Details'}
+            {t.label}
           </button>
         ))}
       </div>
 
-      {view === 'path' ? <MemoryPath memory={memory} /> : <Details memory={memory} onDeleted={() => navigate('/', { replace: true })} />}
+      {view === 'path' && <MemoryPath memory={memory} />}
+      {view === 'details' && <Details memory={memory} onDeleted={() => navigate('/', { replace: true })} />}
+      {view === 'read' && <MemoryRead memory={memory} />}
     </div>
   )
 }

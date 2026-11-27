@@ -6,9 +6,7 @@ Primarily for personal use, shareable with friends.
 ## Decisions so far
 
 - **Stack:** TypeScript, React + Vite, vite-plugin-pwa, Tailwind, Zustand, Dexie (IndexedDB), ts-fsrs, Framer Motion, Vitest + Playwright. Hosted as static files (GitHub Pages).
-- **Translations (bundled, public domain or free):**
-  - English: KJV, WEB, ASV
-  - Portuguese: Almeida Corrigida 1898, Tradução Brasileira 1917, Bíblia Livre (CC-BY, needs attribution)
+- **Translations (bundled, public domain or free):** see "Bible data sources" below.
   - ARA and other licensed texts are **not** bundled. Users can paste them as custom text (stays on their device, never shared by us).
   - Translations are plug-in data files so more can be added later without code changes.
 - **No accounts, no backend.** Data portability is through JSON export/import.
@@ -119,7 +117,24 @@ Optional: **reference practice** (book, chapter and verse recall), which is not 
 - File-based sync on desktop.
 - Play Store wrapper.
 
+## Bible data sources (researched 2026-11-27)
+
+**English (verified):** KJV, WEB, ASV are public domain and available as JSON from [midvash/bible-data](https://github.com/midvash/bible-data) (`versions/<lang>/<slug>/<slug>.json`, per-book JSON, and SQLite; code is MIT, each version carries a license tag). Alternative: [seven1m/open-bibles](https://github.com/seven1m/open-bibles) (XML, also has BBE, BSB, Darby, DRA).
+
+**Portuguese:**
+- **Bíblia Livre (BLIVRE)**: verified. CC BY 4.0, copyright 2018 Diego Santos, Mario Sérgio e Marco Teles. It is an update of Almeida 1819 (Textus Receptus), not an independent translation. Available as JSON in midvash (`pt/almeida-livre`) and as USFM/USFX on [eBible.org](https://ebible.org/find/show.php?id=porbr2018).
+- **Almeida Corrigida 1898 and Tradução Brasileira 1917**: **not yet found** in a verified, ready-to-use format. Candidate: the public-domain Almeida text on [Project Gutenberg](https://www.gutenberg.org/ebooks/62383) (plain text, needs parsing, edition not yet confirmed).
+- eBible.org has other Portuguese entries (`por-WBTC`, `porblt`, `porbrbsl`, `porbrntbt`, `poronbv`, `portft`). Not yet identified. Known so far: `porblt` ("Bíblia Livre Para Todos") is copyrighted by Free Bible Ministry and `poronbv` (Nova Bíblia Viva) is CC BY-SA, so neither is public domain.
+
+**Section headings (for automatic chunking):** midvash JSON has **no** headings. USFM files from eBible should carry them (to verify per translation). Chunking therefore falls back to sentence/size grouping when no headings exist.
+
+**Pipeline decision:** a build-time script converts source files to our own compact JSON, one file per translation, loaded lazily and cached by the service worker. The app never fetches third-party data at runtime.
+
+## Decisions on previously open questions
+
+- **Import merge:** import **overwrites** the local library. It is the user's choice (confirm dialog, with a prompt to export a backup first). No per-item merge.
+- **Attribution:** shown on an **About** screen (license, copyright holders, and version date per translation; BLIVRE credit text as required by CC BY 4.0).
+
 ## Open questions
-- Where to source clean data for each translation, and does it include section headings? (Needed for automatic chunking.)
-- Merge rules for JSON import when the same memory was changed on two devices.
-- Whether Bíblia Livre's CC-BY attribution should show in-app or only on an About screen.
+- Find two more verified public-domain or freely licensed Portuguese translations (see above).
+- Confirm which sources carry section headings.

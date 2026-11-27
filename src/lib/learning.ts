@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { advanceStage, pickTarget, stageToPlay, stageUrl, tierOf, variantFor, type Candidate, type GameKind, type Reason, type Variant } from './coach'
+import { advanceStage, CLEAR_STAGE, isCleared, pickTarget, stageToPlay, stageUrl, tierOf, variantFor, type Candidate, type GameKind, type Reason, type Variant } from './coach'
 import { countToday, justReachedGoal } from './daily'
 import { db, type CardRecord, type CoachState, type Memory } from './db'
 import { identityT, type TFn } from './lang'
@@ -35,7 +35,8 @@ export async function recordPlay(r: PlayResult, coached: { stage: number } | nul
     if (!coached) return null
     const next = advanceStage(coached.stage, r.score)
     const before = await db.coach.get(r.chunkId)
-    await db.coach.put({ id: r.chunkId, memoryId: r.memoryId, stage: next.stage, plays: (before?.plays ?? 0) + 1, updatedAt: now.getTime() })
+    const cleared = isCleared(next.stage, before?.cleared)
+    await db.coach.put({ id: r.chunkId, memoryId: r.memoryId, stage: next.stage, plays: (before?.plays ?? 0) + 1, cleared, updatedAt: now.getTime() })
     return next
   })
 }
@@ -51,12 +52,17 @@ export interface ChunkInfo extends Candidate {
   plays: number
   /** Mean chance of remembering over reviewed verses, or null if none reviewed. */
   retention: number | null
+  /** Has this chunk passed the bar that unlocks the next one? */
+  cleared: boolean
+  /** Steps still to go before the next chunk unlocks (0 once cleared). */
+  stepsToClear: number
 }
 
 /** Pure: combine memories, cards and coach states into one row per chunk. */
 export function computeChunkInfos(memories: Memory[], cards: CardRecord[], coaches: CoachState[], now: Date): ChunkInfo[] {
   const bySegment = new Map(cards.map((c) => [c.id, c]))
   const coachByChunk = new Map(coaches.map((c) => [c.id, c]))
+  const clearedChunk = (id: string) => isCleared(coachByChunk.get(id)?.stage ?? 0, coachByChunk.get(id)?.cleared)
   const recent = [...memories].sort((a, b) => b.updatedAt - a.updatedAt)
   return recent.flatMap((m, mi) =>
     m.chunks.map((chunk, ci): ChunkInfo => {
@@ -77,6 +83,9 @@ export function computeChunkInfos(memories: Memory[], cards: CardRecord[], coach
         stage: coachByChunk.get(chunk.id)?.stage ?? 0,
         plays: coachByChunk.get(chunk.id)?.plays ?? 0,
         retention: recs.length ? recs.reduce((n, r) => n + retrievability(r.card, now), 0) / recs.length : null,
+        locked: ci > 0 && recs.length === 0 && !clearedChunk(m.chunks[ci - 1].id),
+        cleared: clearedChunk(chunk.id),
+        stepsToClear: clearedChunk(chunk.id) ? 0 : Math.max(0, CLEAR_STAGE - (coachByChunk.get(chunk.id)?.stage ?? 0)),
       }
     }),
   )

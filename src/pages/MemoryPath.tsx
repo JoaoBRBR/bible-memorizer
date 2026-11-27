@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Memory } from '../lib/db'
 import { useT } from '../lib/i18n'
@@ -13,7 +14,8 @@ const MASTERED = 0.95
 
 type Look = { face: string; edge: string; ring: string }
 const lookOf = (i: ChunkInfo): Look =>
-  i.mastery >= MASTERED ? { face: 'var(--color-gold)', edge: '#e0a800', ring: 'var(--color-gold)' }
+  i.locked ? { face: 'var(--color-muted)', edge: 'var(--color-line)', ring: 'var(--color-line)' }
+  : i.mastery >= MASTERED ? { face: 'var(--color-gold)', edge: '#e0a800', ring: 'var(--color-gold)' }
   : i.learned ? { face: 'var(--color-green)', edge: 'var(--color-green-dark)', ring: 'var(--color-green)' }
   : { face: 'var(--color-blue)', edge: 'var(--color-blue-dark)', ring: 'var(--color-blue)' }
 
@@ -27,6 +29,7 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
   const t = useT()
   const navigate = useNavigate()
   const infos = useChunkInfos(memory.id)
+  const [lockedHint, setLockedHint] = useState<string | null>(null)
   if (!infos) return <p className="text-muted">{t('Loading…')}</p>
 
   const now = Date.now()
@@ -53,6 +56,8 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
 
       <p className="text-center text-sm text-muted">{t('Tap a level to play. The games start easy and get harder as you improve.')}</p>
 
+      {lockedHint && <p role="status" className="card bg-blue-soft p-3 text-center text-sm text-blue">{lockedHint}</p>}
+
       <ol className="flex flex-col items-center gap-7 pb-6">
         {infos.map((info, i) => {
           const look = lookOf(info)
@@ -67,8 +72,12 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
                 </div>
               )}
               <button
-                onClick={() => navigate(planFor(info).url)}
-                aria-label={t('Play {title}', { title: info.title })}
+                onClick={() => {
+                  if (info.locked) { setLockedHint(t('Finish the chunk before this one to unlock it. You can still practise anything from Details.')); return }
+                  setLockedHint(null)
+                  navigate(planFor(info).url)
+                }}
+                aria-label={info.locked ? t('Locked') : t('Play {title}', { title: info.title })}
                 className="relative rounded-full transition-transform active:scale-95"
                 style={{ width: SIZE, height: SIZE }}
               >
@@ -84,7 +93,7 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
                   className="absolute flex items-center justify-center rounded-full text-3xl font-black text-white"
                   style={{ inset: STROKE + 5, background: look.face, boxShadow: `0 5px 0 ${look.edge}` }}
                 >
-                  {info.icon ?? i + 1}
+                  {info.locked ? '🔒' : info.icon ?? i + 1}
                 </span>
                 {info.mastery >= MASTERED && <span className="absolute -right-1 -top-1 text-2xl" aria-label={t('Memorized')}>👑</span>}
                 {due && <span className="absolute -right-1 top-0 h-5 w-5 rounded-full border-2 border-white bg-red" aria-label={t('Due for review')} />}
@@ -92,11 +101,20 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
               <div className="mt-3 text-center">
                 <div className="line-clamp-2 text-sm font-extrabold leading-tight">{info.title}</div>
                 <div className="mt-0.5 text-xs text-muted">
-                  {!info.learned ? t('New') : due ? <span className="text-red">{t('Due')} · {pct(info.mastery)}%</span> : `${pct(info.mastery)}%`}
+                  {info.locked ? '' : !info.learned ? t('New') : due ? <span className="text-red">{t('Due')} · {pct(info.mastery)}%</span> : `${pct(info.mastery)}%`}
                 </div>
-                <div className="mt-0.5 text-xs text-muted/80" title={t('The game the coach will start for this level')}>
-                  {planFor(info).variant.emoji} {t(planFor(info).variant.label)}
-                </div>
+                {info.locked ? (
+                  <div className="mt-0.5 text-xs text-muted/80">{t('Locked')}</div>
+                ) : (
+                  <div className="mt-0.5 text-xs text-muted/80" title={t('The game the coach will start for this level')}>
+                    {planFor(info).variant.emoji} {t(planFor(info).variant.label)}
+                  </div>
+                )}
+                {!info.cleared && infos[i + 1]?.locked && (
+                  <div className="mt-0.5 text-xs font-extrabold text-blue">
+                    🔓 {t(info.stepsToClear === 1 ? '{n} step to unlock the next' : '{n} steps to unlock the next', { n: info.stepsToClear })}
+                  </div>
+                )}
               </div>
             </li>
           )

@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { CLEAR_STAGE } from './coach'
 import { db, type Memory } from './db'
 import { loadChunkInfos, loadPlan, planFor, recordPlay } from './learning'
 
@@ -32,7 +33,7 @@ describe('learning flow', () => {
     expect(plan?.url).toBe('/memory/m1/order/c1?coach=1&stage=0&level=0')
   })
 
-  it('a coached game schedules each verse, saves the stage, and moves on to the next chunk', async () => {
+  it('a coached game schedules each verse and saves the stage; the next chunk stays locked', async () => {
     const out = await play('c1', ['s1', 's2'], 0.95, 0)
     expect(out).toEqual({ stage: 1, change: 'up' })
     expect(await db.cards.count()).toBe(2)
@@ -42,10 +43,40 @@ describe('learning flow', () => {
     expect(infos[0].learned).toBe(true)
     expect(infos[0].mastery).toBeGreaterThan(0)
     expect(infos[1].learned).toBe(false)
+    expect(infos[1].locked).toBe(true)
+    expect(infos[0].locked).toBe(false)
 
     const plan = await loadPlan('m1')
-    expect(plan?.reason).toBe('new')
-    expect(plan?.info.chunkId).toBe('c2') // c1 is not due yet, c2 is new
+    expect(plan?.info.chunkId).toBe('c1') // keeps practising chunk 1 until it is solid
+    expect(plan?.reason).toBe('practice')
+  })
+
+  it('chunk 2 unlocks for good once chunk 1 reaches the clear stage', async () => {
+    await db.coach.put({ id: 'c1', memoryId: 'm1', stage: CLEAR_STAGE - 1, updatedAt: 0 })
+    const out = await play('c1', ['s1', 's2'], 0.95, CLEAR_STAGE - 1)
+    expect(out?.stage).toBe(CLEAR_STAGE)
+    expect((await db.coach.get('c1'))?.cleared).toBe(true)
+
+    let infos = await loadChunkInfos('m1')
+    expect(infos[1].locked).toBe(false)
+    expect((await loadPlan('m1'))?.info.chunkId).toBe('c2')
+
+    // a bad run later pushes the stage down, but the unlock stays
+    await play('c1', ['s1', 's2'], 0.1, CLEAR_STAGE)
+    infos = await loadChunkInfos('m1')
+    expect(infos[0].stage).toBeLessThan(CLEAR_STAGE)
+    expect(infos[1].locked).toBe(false)
+  })
+
+  it('counts the steps still needed', async () => {
+    await db.coach.put({ id: 'c1', memoryId: 'm1', stage: 3, updatedAt: 0 })
+    expect((await loadChunkInfos('m1'))[0].stepsToClear).toBe(CLEAR_STAGE - 3)
+  })
+
+  it('free play of a locked chunk does not unlock the one after it, but opens that chunk itself', async () => {
+    await play('c2', ['s3'], 1, null, 'type')
+    const infos = await loadChunkInfos('m1')
+    expect(infos[1].locked).toBe(false) // it has been played
   })
 
   it('rotates the game between coached plays of the same chunk', async () => {

@@ -68,6 +68,13 @@ export function tierOf(game: GameKind, level: number): Tier {
   }
 }
 
+/**
+ * A chunk counts as learned well enough to unlock the next one once the coach has taken it through
+ * the first five bands (stage 5 = it passed whole verses with 80% of the letters hidden).
+ */
+export const CLEAR_STAGE = 5
+export const isCleared = (stage: number, cleared?: boolean) => !!cleared || stage >= CLEAR_STAGE
+
 export const STAGE_UP_AT = 0.85
 export const STAGE_DOWN_BELOW = 0.5
 
@@ -108,12 +115,15 @@ export interface Candidate {
   /** Earliest due time (ms) among reviewed verses, or null if never reviewed. */
   dueAt: number | null
   mastery: number
+  /** Waiting for the previous chunk: not playable by the coach yet. */
+  locked?: boolean
 }
 
 export type Reason = 'due' | 'new' | 'practice'
 
-/** What to do next: overdue reviews first, then new chunks in order, then the weakest chunk. */
+/** What to do next: overdue reviews first, then new chunks in order, then the weakest chunk. Locked chunks are skipped. */
 export function pickTarget(candidates: Candidate[], nowMs: number): { candidate: Candidate; reason: Reason } | null {
+  candidates = candidates.filter((c) => !c.locked)
   if (!candidates.length) return null
   const due = candidates
     .filter((c) => c.learned && c.dueAt !== null && c.dueAt <= nowMs)

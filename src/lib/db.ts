@@ -56,6 +56,8 @@ export interface CoachState {
   stage: number
   /** How many coached games this chunk has had; rotates the game variant. */
   plays?: number
+  /** Set once the chunk reached CLEAR_STAGE, so the next chunk stays unlocked for good. */
+  cleared?: boolean
   updatedAt: number
 }
 

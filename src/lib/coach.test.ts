@@ -84,6 +84,20 @@ describe('stageUrl', () => {
   })
 })
 
+describe('pickTarget with locks', () => {
+  it('never picks a locked chunk, even a new one', () => {
+    const r = pickTarget([
+      cand({ chunkId: 'a', learned: true, dueAt: NOW + 5000, mastery: 0.4, order: 0 }),
+      cand({ chunkId: 'b', learned: false, locked: true, order: 1 }),
+    ], NOW)
+    expect(r?.candidate.chunkId).toBe('a')
+    expect(r?.reason).toBe('practice')
+  })
+  it('is null when everything is locked', () => {
+    expect(pickTarget([cand({ chunkId: 'b', locked: true })], NOW)).toBeNull()
+  })
+})
+
 describe('pickTarget', () => {
   it('is null with nothing to pick', () => expect(pickTarget([], NOW)).toBeNull())
   it('picks the most overdue chunk first', () => {

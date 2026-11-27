@@ -92,6 +92,12 @@ export const PT: Record<string, string> = {
   '{n} verse will start again from zero, because its words or its chunk changed. Save?': '{n} versículo vai recomeçar do zero, porque suas palavras ou seu trecho mudaram. Salvar?',
   '{n} verses will start again from zero, because their words or their chunk changed. Save?': '{n} versículos vão recomeçar do zero, porque suas palavras ou seu trecho mudaram. Salvar?',
 
+  // locks
+  'Locked': 'Bloqueado',
+  'Finish the chunk before this one to unlock it. You can still practise anything from Details.': 'Termine o trecho anterior para desbloquear este. Você ainda pode praticar qualquer coisa em Detalhes.',
+  '{n} step to unlock the next': 'falta {n} passo para liberar o próximo',
+  '{n} steps to unlock the next': 'faltam {n} passos para liberar o próximo',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

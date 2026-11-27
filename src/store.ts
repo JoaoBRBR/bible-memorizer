@@ -1,13 +1,22 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { Variant } from './lib/fade'
 import { compareRefs, refOf, type VerseRef } from './lib/selection'
 
 interface SettingsState {
   translationId: string | null
   setTranslationId: (id: string) => void
+  /** Last variant used in Practice mode. */
+  fadeVariant: Variant
+  setFadeVariant: (v: Variant) => void
 }
 export const useSettings = create<SettingsState>()(
-  persist((set) => ({ translationId: null, setTranslationId: (translationId) => set({ translationId }) }), {
+  persist((set) => ({
+    translationId: null,
+    setTranslationId: (translationId) => set({ translationId }),
+    fadeVariant: 'type',
+    setFadeVariant: (fadeVariant) => set({ fadeVariant }),
+  }), {
     name: 'memorizer-settings',
   }),
 )

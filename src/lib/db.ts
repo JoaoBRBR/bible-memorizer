@@ -26,7 +26,7 @@ export interface Attempt {
   id: string
   memoryId: string
   chunkId: string
-  game: 'type' | 'letters'
+  game: 'type' | 'letters' | 'fade-type' | 'fade-letters'
   accuracy: number // 0..1
   wpm: number
   durationMs: number
@@ -34,13 +34,26 @@ export interface Attempt {
   at: number
 }
 
+/** Fading-practice level for one chunk and variant. */
+export interface ChunkProgress {
+  id: string // "<chunkId>:<variant>"
+  memoryId: string
+  chunkId: string
+  variant: 'type' | 'letters'
+  level: number
+  runs: number
+  updatedAt: number
+}
+
 class MemorizerDB extends Dexie {
   memories!: Table<Memory, string>
   attempts!: Table<Attempt, string>
+  progress!: Table<ChunkProgress, string>
   constructor() {
     super('memorizer')
     this.version(1).stores({ memories: 'id, updatedAt' })
     this.version(2).stores({ memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at' })
+    this.version(3).stores({ memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at', progress: 'id, memoryId' })
   }
 }
 export const db = new MemorizerDB()

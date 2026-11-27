@@ -52,3 +52,6 @@ body {
   background: #fff;
 }
 .card-selected { border-color: var(--color-blue); background: var(--color-blue-soft); box-shadow: 0 3px 0 var(--color-blue); }
+
+@keyframes shake { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+.shake { animation: shake .3s; }

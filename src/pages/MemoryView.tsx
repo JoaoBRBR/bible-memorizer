@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { db, refLabel, type Attempt } from '../lib/db'
+import { LEVELS } from '../lib/fade'
+import { useSettings } from '../store'
 
 /** Best accuracy (%) for a chunk in one game, or null if never played. */
 function best(attempts: Attempt[] | undefined, chunkId: string, game: Attempt['game']): number | null {
@@ -13,6 +15,8 @@ export default function MemoryView() {
   const navigate = useNavigate()
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const attempts = useLiveQuery(() => db.attempts.where('memoryId').equals(id).toArray(), [id])
+  const progress = useLiveQuery(() => db.progress.where('memoryId').equals(id).toArray(), [id])
+  const fadeVariant = useSettings((s) => s.fadeVariant)
 
   if (memory === undefined) return <p className="text-muted">Loading…</p>
   if (memory === null) return (
@@ -21,7 +25,11 @@ export default function MemoryView() {
 
   const remove = async () => {
     if (!confirm(`Delete "${memory.title}"? This cannot be undone.`)) return
-    await db.memories.delete(id)
+    await db.transaction('rw', [db.memories, db.attempts, db.progress], async () => {
+      await db.memories.delete(id)
+      await db.attempts.where('memoryId').equals(id).delete()
+      await db.progress.where('memoryId').equals(id).delete()
+    })
     navigate('/', { replace: true })
   }
   const total = memory.chunks.reduce((n, c) => n + c.segments.length, 0)
@@ -33,15 +41,17 @@ export default function MemoryView() {
         <h1 className="text-2xl font-black">{memory.title}</h1>
         <p className="text-sm text-muted">{memory.translationName} · {memory.chunks.length} chunk{memory.chunks.length > 1 ? 's' : ''} · {total} verse{total > 1 ? 's' : ''}</p>
       </div>
-      <div className="card bg-blue-soft p-3 text-center text-blue">🎮 Pick a chunk and play a game. Reviews are coming.</div>
+      <div className="card bg-blue-soft p-3 text-center text-blue">🎮 Tap ▶ Practice on a chunk: it fades as you learn. Reviews are coming.</div>
       {memory.chunks.map((c) => (
         <section key={c.id} className="flex flex-col gap-2">
           <div className="card flex flex-col gap-2 bg-green-soft p-2">
             <h2 className="font-extrabold">{c.title}</h2>
             <div className="flex flex-wrap items-center gap-2">
+              <Link to={`/memory/${memory.id}/fade/${c.id}/${fadeVariant}`} className="btn !px-3 !py-1.5 !text-xs">▶ Practice</Link>
               <Link to={`/memory/${memory.id}/letters/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔤 First letters</Link>
               <Link to={`/memory/${memory.id}/type/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">⌨ Type it</Link>
               <span className="ml-auto flex gap-3 text-sm text-green-dark">
+                <span title="Practice level for this chunk">🌱 Lv {(progress?.find((p) => p.id === `${c.id}:${fadeVariant}`)?.level ?? 0) + 1}/{LEVELS.length}</span>
                 {best(attempts, c.id, 'letters') !== null && <span title="Best first-letters score">🔤 {best(attempts, c.id, 'letters')}%</span>}
                 {best(attempts, c.id, 'type') !== null && <span title="Best typing score">⌨ {best(attempts, c.id, 'type')}%</span>}
               </span>

@@ -5,6 +5,7 @@ import NewMemory from './pages/NewMemory'
 import MemoryView from './pages/MemoryView'
 import TypeGame from './pages/TypeGame'
 import LettersGame from './pages/LettersGame'
+import FadeGame from './pages/FadeGame'
 
 const tab = ({ isActive }: { isActive: boolean }) =>
   `flex-1 flex flex-col items-center gap-1 py-2 rounded-xl border-2 text-xs uppercase tracking-wider ${
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="/memory/:id" element={<MemoryView />} />
           <Route path="/memory/:id/type/:chunkId" element={<TypeGame />} />
           <Route path="/memory/:id/letters/:chunkId" element={<LettersGame />} />
+          <Route path="/memory/:id/fade/:chunkId/:variant" element={<FadeGame />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

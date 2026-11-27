@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import BackupSection from './BackupSection'
 import { GOAL_OPTIONS } from '../lib/daily'
 import { LANGS } from '../lib/lang'
@@ -68,6 +69,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
           <button className="btn btn-ghost self-start !text-sm" onClick={resetTips}>{t('Show tips again')}</button>
         </section>
         <BackupSection />
+        <Link to="/about" onClick={onClose} className="self-start text-blue">ℹ️ {t('About and credits')}</Link>
       </div>
     </div>
   )

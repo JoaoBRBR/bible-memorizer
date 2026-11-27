@@ -131,6 +131,14 @@ export const PT: Record<string, string> = {
   'Do you remember how the sections follow each other?': 'Você lembra como as seções se seguem?',
   'Put the chunks in the order they come in. Tap one to place it, tap a placed one to take it back.': 'Coloque os trechos na ordem em que aparecem. Toque em um para colocá-lo, toque em um colocado para retirá-lo.',
 
+  // about
+  'About and credits': 'Sobre e créditos',
+  'A small app to hide Bible verses in your heart: games, daily practice and spaced review. Your memories and progress stay on this device. Use Backup in Settings to move them to another one.': 'Um pequeno app para guardar versículos no coração: jogos, prática diária e revisão espaçada. Suas memórias e seu progresso ficam neste aparelho. Use o Backup nas Configurações para levá-los a outro.',
+  'Bible texts': 'Textos bíblicos',
+  'Licensed under Creative Commons Attribution 4.0 (CC BY 4.0). Text from the Bíblia Livre project, obtained through the damarals/biblias collection.': 'Licenciada sob Creative Commons Atribuição 4.0 (CC BY 4.0). Texto do projeto Bíblia Livre, obtido pela coleção damarals/biblias.',
+  'Public domain. Obtained through the damarals/biblias collection.': 'Domínio público. Obtida pela coleção damarals/biblias.',
+  'Other translations are not part of the app.': 'Outras traduções não fazem parte do app.',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

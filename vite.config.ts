@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// BASE is set by the GitHub Pages deploy (e.g. "/Memorizer/"); "/" for local dev.
+// BASE is set by the GitHub Pages deploy (e.g. "/bible-memorizer/"); "/" for local dev.
 const base = process.env.BASE ?? '/'
 
 export default defineConfig({
@@ -13,7 +13,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Memorizer',
         short_name: 'Memorizer',
@@ -23,7 +23,11 @@ export default defineConfig({
         display: 'standalone',
         start_url: base,
         scope: base,
-        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],

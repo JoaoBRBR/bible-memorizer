@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Tip from '../components/Tip'
+import { RetryBanner, RetryButton } from '../components/Retry'
+import { restrictChunk, weakIds } from '../lib/retry'
 import { db, newId } from '../lib/db'
 import { useT } from '../lib/i18n'
 import { lettersScore } from '../lib/letters'
@@ -17,18 +19,24 @@ export default function LettersGame() {
   const [peeked, setPeeked] = useState<Set<string>>(new Set())
   const [done, setDone] = useState(false)
   const [change, setChange] = useState<'up' | 'down' | 'same'>('same')
-  const { coached, stage } = useCoachParams()
+  const { coached: coachedParam, retry: isRetry, only, stage } = useCoachParams()
+  const coached = coachedParam || isRetry
   const goNext = useContinue(id)
   const startedAt = useRef(Date.now())
 
   if (memory === undefined) return <p className="text-muted">{t('Loading…')}</p>
-  const chunk = memory?.chunks.find((c) => c.id === chunkId)
+  const rawChunk = memory?.chunks.find((c) => c.id === chunkId)
+  const chunk = rawChunk && restrictChunk(rawChunk, only)
   if (!memory || !chunk) return (
     <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>
   )
 
   const verses = chunk.segments.map((s) => ({ seg: s, words: s.text.split(/\s+/).filter(Boolean) }))
   const total = verses.reduce((n, v) => n + v.words.length, 0)
+  const segScores = verses.map(({ seg, words }) => {
+    const peekedHere = words.filter((_, wi) => peeked.has(`${seg.id}:${wi}`)).length
+    return { segId: seg.id, score: words.length ? 1 - peekedHere / words.length : 1 }
+  })
   const score = lettersScore(total, peeked.size)
   const pct = Math.round(score * 100)
   const passed = score >= PASS
@@ -40,6 +48,7 @@ export default function LettersGame() {
 
   const finish = async () => {
     setDone(true)
+    if (isRetry) return // a retry is only practice
     await db.attempts.add({
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'letters',
       accuracy: score, wpm: 0, durationMs: Date.now() - startedAt.current, hinted: peeked.size > 0, at: Date.now(),
@@ -47,17 +56,14 @@ export default function LettersGame() {
     const played = await recordPlay(
       {
         memoryId: memory.id, chunkId: chunk.id, game: 'letters', level: 0, score,
-        segments: verses.map(({ seg, words }) => {
-          const peekedHere = words.filter((_, wi) => peeked.has(`${seg.id}:${wi}`)).length
-          return { segId: seg.id, score: words.length ? 1 - peekedHere / words.length : 1 }
-        }),
+        segments: segScores,
       },
       coached ? { stage } : null,
     )
     if (played) setChange(played.change)
   }
 
-  const retry = () => { setPeeked(new Set()); setDone(false); startedAt.current = Date.now() }
+  const again = () => { setPeeked(new Set()); setDone(false); startedAt.current = Date.now() }
 
   return (
     <div className="flex flex-col gap-4 pb-32">
@@ -71,6 +77,7 @@ export default function LettersGame() {
       <div>
         <p className="text-sm uppercase tracking-widest text-muted">{t('First letters')}</p>
         <h1 className="text-2xl font-black">{chunk.title}</h1>
+        <RetryBanner />
         {!done && <Tip id="letters" className="mt-1">{t('Say each verse out loud from the letters. Tap a word only if you’re stuck.')}</Tip>}
       </div>
 
@@ -119,6 +126,7 @@ export default function LettersGame() {
                   {t('{a}/{b} words without peeking', { a: total - peeked.size, b: total })}
                   {change === 'up' ? ` · ${t('harder next time')}` : change === 'down' ? ` · ${t('easier next time')}` : ''}
                 </div>
+                <RetryButton ids={weakIds(segScores)} level={0} />
               </div>
               <div className="flex gap-2">
                 {coached ? (
@@ -128,7 +136,7 @@ export default function LettersGame() {
                   </>
                 ) : (
                   <>
-                    <button className="btn btn-ghost" onClick={retry}>{t('Retry')}</button>
+                    <button className="btn btn-ghost" onClick={again}>{t('Retry')}</button>
                     <Link to={`/memory/${memory.id}`} className="btn">{t('Done')}</Link>
                   </>
                 )}

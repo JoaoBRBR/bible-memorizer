@@ -128,17 +128,24 @@ export function describePlan(plan: Plan | null, dueChunks: number, t: TFn = iden
   return t('Nothing due. Strengthen the weakest part')
 }
 
-/** Coach info from the URL of a game page (`?coach=1&stage=3&level=2`). */
+/**
+ * Info from the URL of a game page: `?coach=1&stage=3&level=2` for coached games, or
+ * `?retry=1&level=2&only=id1,id2` for a retry of the missed verses.
+ */
 export function useCoachParams() {
   const [sp] = useSearchParams()
   const coached = sp.get('coach') === '1'
+  const retry = sp.get('retry') === '1'
   const stage = Number(sp.get('stage') ?? 0)
   const levelParam = sp.get('level')
+  const only = retry ? (sp.get('only') ?? '').split(',').filter(Boolean).map(decodeURIComponent) : null
   return {
     coached,
+    retry,
+    only,
     stage: Number.isFinite(stage) ? stage : 0,
-    /** Level the coach wants, or null when playing freely. */
-    forcedLevel: coached && levelParam !== null && Number.isFinite(Number(levelParam)) ? Number(levelParam) : null,
+    /** Level the coach (or the retry) wants, or null when playing freely. */
+    forcedLevel: (coached || retry) && levelParam !== null && Number.isFinite(Number(levelParam)) ? Number(levelParam) : null,
   }
 }
 

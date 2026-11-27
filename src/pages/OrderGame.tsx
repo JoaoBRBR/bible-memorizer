@@ -5,6 +5,8 @@ import { Link, useParams } from 'react-router-dom'
 import { useCoachParams, useContinue, recordPlay } from '../lib/learning'
 import type { SegmentScore } from '../lib/segments'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
+import { RetryBanner, RetryButton } from '../components/Retry'
+import { restrictChunk, weakIds } from '../lib/retry'
 import Tip from '../components/Tip'
 import { useT } from '../lib/i18n'
 import { isScorable, nextLevel } from '../lib/fade'
@@ -41,7 +43,8 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
   const t = useT()
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const progress = useLiveQuery(() => db.progress.get(`${chunkId}:order`).then((p) => p ?? null), [chunkId])
-  const { coached, stage, forcedLevel } = useCoachParams()
+  const { coached: coachedParam, retry, only, stage, forcedLevel } = useCoachParams()
+  const coached = coachedParam || retry
   const [level, setLevel] = useState<number | null>(null)
   const [runKey, setRunKey] = useState(0)
 
@@ -50,7 +53,8 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
   }, [progress, level, forcedLevel])
 
   if (memory === undefined || progress === undefined || level === null) return <p className="text-muted">{t('Loading…')}</p>
-  const chunk = memory?.chunks.find((c) => c.id === chunkId)
+  const rawChunk = memory?.chunks.find((c) => c.id === chunkId)
+  const chunk = rawChunk && restrictChunk(rawChunk, only)
   if (!memory || !chunk) return (
     <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>
   )
@@ -58,6 +62,7 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
   const restart = (l: number) => { setLevel(Math.min(Math.max(l, 0), ORDER_MAX)); setRunKey((k) => k + 1) }
 
   const onFinish = async (summary: Summary, durationMs: number): Promise<Outcome> => {
+    if (retry) return { level, change: 'same' } // a retry is only practice
     const now = Date.now()
     void db.attempts.add({
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'order',
@@ -84,6 +89,7 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
       </div>
       <div>
         <h1 className="text-2xl font-black">{chunk.title}</h1>
+        <RetryBanner />
         {coached ? (
           <p className="mt-1 text-sm text-muted">{t('Picked for you')} · {orderLevelLabel(level, t)}</p>
         ) : (
@@ -322,6 +328,7 @@ function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
                   {outcome.change === 'down' ? ` · ${t('easier next time')}` : ''}
                   {outcome.change === 'up' ? (coached ? ` · ${t('harder next time')}` : ` · ${t('next: {level}', { level: orderLevelLabel(outcome.level, t) })}`) : ''}
                 </div>
+                <RetryButton ids={summary.weak} level={level} />
               </div>
               <div className="flex shrink-0 gap-2">
                 {coached ? (

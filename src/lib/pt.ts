@@ -98,6 +98,11 @@ export const PT: Record<string, string> = {
   '{n} step to unlock the next': 'falta {n} passo para liberar o próximo',
   '{n} steps to unlock the next': 'faltam {n} passos para liberar o próximo',
 
+  // retry
+  'Retrying what you missed': 'Tentando de novo o que você errou',
+  'Retry the verse you missed': 'Tentar de novo o versículo que você errou',
+  'Retry the {n} verses you missed': 'Tentar de novo os {n} versículos que você errou',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

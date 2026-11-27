@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { db, newId } from '../lib/db'
+import { RetryBanner, RetryButton } from '../components/Retry'
+import { restrictChunk, weakIds } from '../lib/retry'
 import Tip from '../components/Tip'
 import { useT } from '../lib/i18n'
 import { initials, scoreTyping, wordsPerMinute, type Op, type TypingResult } from '../lib/typing'
@@ -46,12 +48,14 @@ export default function TypeGame() {
   const [hint, setHint] = useState(false)
   const [hinted, setHinted] = useState(false)
   const [result, setResult] = useState<(TypingResult & { wpm: number; change?: 'up' | 'down' | 'same' }) | null>(null)
-  const { coached, stage } = useCoachParams()
+  const { coached: coachedParam, retry: isRetry, only, stage } = useCoachParams()
+  const coached = coachedParam || isRetry
   const goNext = useContinue(id)
   const startedAt = useRef<number | null>(null)
 
   if (memory === undefined) return <p className="text-muted">{t('Loading…')}</p>
-  const chunk = memory?.chunks.find((c) => c.id === chunkId)
+  const rawChunk = memory?.chunks.find((c) => c.id === chunkId)
+  const chunk = rawChunk && restrictChunk(rawChunk, only)
   if (!memory || !chunk) return (
     <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>
   )
@@ -68,6 +72,7 @@ export default function TypeGame() {
     const r = scoreTyping(expected, typed)
     const wpm = wordsPerMinute(typed.trim().length, durationMs)
     setResult({ ...r, wpm })
+    if (isRetry) return // a retry is only practice
     await db.attempts.add({
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'type',
       accuracy: r.accuracy, wpm, durationMs, hinted, at: Date.now(),
@@ -98,6 +103,7 @@ export default function TypeGame() {
       <div>
         <p className="text-sm uppercase tracking-widest text-muted">{t('Type it from memory')}</p>
         <h1 className="text-2xl font-black">{chunk.title}</h1>
+        <RetryBanner />
       </div>
 
       {!result && (
@@ -147,6 +153,7 @@ export default function TypeGame() {
               <div className={passed ? 'text-green-dark' : 'text-red'}>
                 <div className="text-xl font-black">{passed ? t('Great job!') : t('Keep going!')} {pct}%</div>
                 <div className="text-sm">{t('{a}/{b} words right', { a: result.correct, b: result.expectedCount })}{result.wpm ? ` · ${t('{n} WPM', { n: result.wpm })}` : ''}{hinted ? ` · ${t('hint used')}` : ''}{result.change === 'up' ? ` · ${t('harder next time')}` : result.change === 'down' ? ` · ${t('easier next time')}` : ''}</div>
+                <RetryButton ids={weakIds(segmentScoresFromOps(result.ops, chunk.segments))} level={0} />
               </div>
               <div className="flex gap-2">
                 {coached ? (

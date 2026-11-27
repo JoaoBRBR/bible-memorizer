@@ -92,6 +92,9 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
                 <div className="mt-0.5 text-xs text-muted">
                   {!info.learned ? 'New' : due ? <span className="text-red">Due · {pct(info.mastery)}%</span> : `${pct(info.mastery)}%`}
                 </div>
+                <div className="mt-0.5 text-xs text-muted/80" title="The game the coach will start for this level">
+                  {planFor(info).variant.emoji} {planFor(info).variant.label}
+                </div>
               </div>
             </li>
           )

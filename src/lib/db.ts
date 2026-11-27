@@ -52,6 +52,8 @@ export interface CoachState {
   id: string // chunk id
   memoryId: string
   stage: number
+  /** How many coached games this chunk has had; rotates the game variant. */
+  plays?: number
   updatedAt: number
 }
 

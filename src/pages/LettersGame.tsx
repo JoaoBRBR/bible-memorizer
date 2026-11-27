@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { db, newId } from '../lib/db'
 import { lettersScore } from '../lib/letters'
 import { initialOf } from '../lib/typing'
-import { recordPlay } from '../lib/learning'
+import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
 
 const PASS = 0.9
 
@@ -13,6 +13,9 @@ export default function LettersGame() {
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const [peeked, setPeeked] = useState<Set<string>>(new Set())
   const [done, setDone] = useState(false)
+  const [change, setChange] = useState<'up' | 'down' | 'same'>('same')
+  const { coached, stage } = useCoachParams()
+  const goNext = useContinue(id)
   const startedAt = useRef(Date.now())
 
   if (memory === undefined) return <p className="text-muted">Loading…</p>
@@ -38,7 +41,7 @@ export default function LettersGame() {
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'letters',
       accuracy: score, wpm: 0, durationMs: Date.now() - startedAt.current, hinted: peeked.size > 0, at: Date.now(),
     })
-    await recordPlay(
+    const played = await recordPlay(
       {
         memoryId: memory.id, chunkId: chunk.id, game: 'letters', level: 0, score,
         segments: verses.map(({ seg, words }) => {
@@ -46,8 +49,9 @@ export default function LettersGame() {
           return { segId: seg.id, score: words.length ? 1 - peekedHere / words.length : 1 }
         }),
       },
-      null,
+      coached ? { stage } : null,
     )
+    if (played) setChange(played.change)
   }
 
   const retry = () => { setPeeked(new Set()); setDone(false); startedAt.current = Date.now() }
@@ -108,11 +112,23 @@ export default function LettersGame() {
             <>
               <div className={passed ? 'text-green-dark' : 'text-red'}>
                 <div className="text-xl font-black">{passed ? 'Great job!' : 'Keep going!'} {pct}%</div>
-                <div className="text-sm">{total - peeked.size}/{total} words without peeking</div>
+                <div className="text-sm">
+                  {total - peeked.size}/{total} words without peeking
+                  {change === 'up' ? ' · harder next time' : change === 'down' ? ' · easier next time' : ''}
+                </div>
               </div>
               <div className="flex gap-2">
-                <button className="btn btn-ghost" onClick={retry}>Retry</button>
-                <Link to={`/memory/${memory.id}`} className="btn">Done</Link>
+                {coached ? (
+                  <>
+                    <Link to={`/memory/${memory.id}`} className="btn btn-ghost">Path</Link>
+                    <button className="btn" onClick={() => void goNext()}>Continue</button>
+                  </>
+                ) : (
+                  <>
+                    <button className="btn btn-ghost" onClick={retry}>Retry</button>
+                    <Link to={`/memory/${memory.id}`} className="btn">Done</Link>
+                  </>
+                )}
               </div>
             </>
           )}

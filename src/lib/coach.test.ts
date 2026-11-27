@@ -1,19 +1,41 @@
 import { describe, expect, it } from 'vitest'
-import { LADDER, MAX_STAGE, advanceStage, pickTarget, stageToPlay, stageUrl, tierOf, type Candidate } from './coach'
+import { BANDS, MAX_STAGE, advanceStage, pickTarget, stageToPlay, stageUrl, tierOf, variantFor, type Candidate } from './coach'
 
 const NOW = 1_000_000
 const cand = (o: Partial<Candidate> & { chunkId: string }): Candidate => ({
   memoryId: 'm', order: 0, learned: false, dueAt: null, mastery: 0, ...o,
 })
 
-describe('ladder', () => {
-  it('goes from weaker to stronger tests', () => {
-    const tiers = LADDER.map((s) => s.tier)
-    expect([...tiers]).toEqual([...tiers].sort())
-    expect(LADDER[0].tier).toBe(1)
-    expect(LADDER[MAX_STAGE].tier).toBe(3)
+describe('bands', () => {
+  const minTier = (band: typeof BANDS[number]) => Math.min(...band.map((v) => tierOf(v.game, v.level)))
+  it('every band offers several different games', () => {
+    for (const band of BANDS) {
+      expect(band.length).toBeGreaterThanOrEqual(2)
+      expect(new Set(band.map((v) => v.game)).size).toBe(band.length)
+    }
   })
-  it('tierOf matches the games', () => {
+  it('bands get harder: the weakest test never gets weaker, and the last band is free recall', () => {
+    const tiers = BANDS.map(minTier)
+    expect([...tiers]).toEqual([...tiers].sort())
+    expect(BANDS[MAX_STAGE].every((v) => tierOf(v.game, v.level) === 3)).toBe(true)
+  })
+  it('the first band includes recognition (word order)', () => expect(BANDS[0].some((v) => v.game === 'order')).toBe(true))
+  it('game levels never go down inside a game as the bands rise', () => {
+    for (const game of ['order', 'fade-letters', 'fade-type'] as const) {
+      const levels = BANDS.flatMap((b) => b.filter((v) => v.game === game).map((v) => v.level))
+      expect([...levels]).toEqual([...levels].sort((a, b) => a - b))
+    }
+  })
+  it('rotates through the variants so a chunk is not practised the same way twice in a row', () => {
+    const seen = [0, 1, 2, 3].map((plays) => variantFor(1, plays).game)
+    expect(seen[0]).not.toBe(seen[1])
+    expect(seen[1]).not.toBe(seen[2])
+    expect(seen[3]).toBe(seen[0]) // wraps around
+  })
+})
+
+describe('tierOf', () => {
+  it('matches the games', () => {
     expect(tierOf('order', 3)).toBe(1)
     expect(tierOf('fade-type', 1)).toBe(2)
     expect(tierOf('fade-type', 5)).toBe(3)
@@ -44,13 +66,22 @@ describe('stageToPlay', () => {
 })
 
 describe('stageUrl', () => {
-  it('routes each game with coach params', () => {
+  it('starts a new chunk with word order and its first gap level', () => {
     expect(stageUrl('m', 'c', 0)).toBe('/memory/m/order/c?coach=1&stage=0&level=0')
-    expect(stageUrl('m', 'c', 2)).toBe('/memory/m/fade/c/letters?coach=1&stage=2&level=0')
-    expect(stageUrl('m', 'c', 5)).toBe('/memory/m/fade/c/type?coach=1&stage=5&level=3')
-    expect(stageUrl('m', 'c', MAX_STAGE)).toBe(`/memory/m/type/c?coach=1&stage=${MAX_STAGE}&level=0`)
   })
-  it('clamps a bad stage', () => expect(stageUrl('m', 'c', 99)).toContain(`stage=99`))
+  it('rotates the game with the number of plays', () => {
+    expect(stageUrl('m', 'c', 0, 1)).toBe('/memory/m/letters/c?coach=1&stage=0&level=0')
+    expect(stageUrl('m', 'c', 0, 2)).toBe('/memory/m/fade/c/letters?coach=1&stage=0&level=0')
+    expect(stageUrl('m', 'c', 2, 2)).toBe('/memory/m/fade/c/type?coach=1&stage=2&level=1')
+    expect(stageUrl('m', 'c', 3, 1)).toBe('/memory/m/fade/c/letters?coach=1&stage=3&level=3')
+  })
+  it('the top band includes free recall', () => {
+    expect(stageUrl('m', 'c', MAX_STAGE, 1)).toBe(`/memory/m/type/c?coach=1&stage=${MAX_STAGE}&level=0`)
+  })
+  it('clamps a bad stage (also old saved stages from the earlier ladder)', () => {
+    expect(stageUrl('m', 'c', 99)).toContain(`stage=${MAX_STAGE}`)
+    expect(stageUrl('m', 'c', -4)).toContain('stage=0')
+  })
 })
 
 describe('pickTarget', () => {

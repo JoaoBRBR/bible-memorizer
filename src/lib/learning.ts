@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { advanceStage, pickTarget, stageToPlay, stageUrl, tierOf, type Candidate, type GameKind, type Reason } from './coach'
+import { advanceStage, pickTarget, stageToPlay, stageUrl, tierOf, variantFor, type Candidate, type GameKind, type Reason, type Variant } from './coach'
 import { db, type CardRecord, type CoachState, type Memory } from './db'
 import type { SegmentScore } from './segments'
 import { mastery, ratingFor, retrievability, reviewCard } from './srs'
@@ -31,7 +31,8 @@ export async function recordPlay(r: PlayResult, coached: { stage: number } | nul
     }
     if (!coached) return null
     const next = advanceStage(coached.stage, r.score)
-    await db.coach.put({ id: r.chunkId, memoryId: r.memoryId, stage: next.stage, updatedAt: now.getTime() })
+    const before = await db.coach.get(r.chunkId)
+    await db.coach.put({ id: r.chunkId, memoryId: r.memoryId, stage: next.stage, plays: (before?.plays ?? 0) + 1, updatedAt: now.getTime() })
     return next
   })
 }
@@ -43,6 +44,8 @@ export interface ChunkInfo extends Candidate {
   /** Verses due right now. */
   dueCount: number
   stage: number
+  /** Coached games so far (rotates the game variant). */
+  plays: number
   /** Mean chance of remembering over reviewed verses, or null if none reviewed. */
   retention: number | null
 }
@@ -50,7 +53,7 @@ export interface ChunkInfo extends Candidate {
 /** Pure: combine memories, cards and coach states into one row per chunk. */
 export function computeChunkInfos(memories: Memory[], cards: CardRecord[], coaches: CoachState[], now: Date): ChunkInfo[] {
   const bySegment = new Map(cards.map((c) => [c.id, c]))
-  const stageByChunk = new Map(coaches.map((c) => [c.id, c.stage]))
+  const coachByChunk = new Map(coaches.map((c) => [c.id, c]))
   const recent = [...memories].sort((a, b) => b.updatedAt - a.updatedAt)
   return recent.flatMap((m, mi) =>
     m.chunks.map((chunk, ci): ChunkInfo => {
@@ -68,7 +71,8 @@ export function computeChunkInfos(memories: Memory[], cards: CardRecord[], coach
         icon: chunk.icon,
         segmentCount: total,
         dueCount: recs.filter((r) => r.card.due.getTime() <= now.getTime()).length,
-        stage: stageByChunk.get(chunk.id) ?? 0,
+        stage: coachByChunk.get(chunk.id)?.stage ?? 0,
+        plays: coachByChunk.get(chunk.id)?.plays ?? 0,
         retention: recs.length ? recs.reduce((n, r) => n + retrievability(r.card, now), 0) / recs.length : null,
       }
     }),
@@ -85,12 +89,12 @@ export async function loadChunkInfos(memoryId?: string, now = new Date()): Promi
 /** Live list of chunks with their learning state. `undefined` while loading. */
 export const useChunkInfos = (memoryId?: string) => useLiveQuery(() => loadChunkInfos(memoryId), [memoryId])
 
-export interface Plan { url: string; info: ChunkInfo; reason: Reason; stageLabelIndex: number }
+export interface Plan { url: string; info: ChunkInfo; reason: Reason; stageLabelIndex: number; variant: Variant }
 
 /** The coach's game for one specific chunk (what happens when you tap it on the path). */
 export function planFor(info: ChunkInfo, reason: Reason = info.learned ? 'practice' : 'new'): Plan {
   const stage = stageToPlay(info.stage, info.retention)
-  return { url: stageUrl(info.memoryId, info.chunkId, stage), info, reason, stageLabelIndex: stage }
+  return { url: stageUrl(info.memoryId, info.chunkId, stage, info.plays), info, reason, stageLabelIndex: stage, variant: variantFor(stage, info.plays) }
 }
 
 /** The best thing to do next, in one memory or (without `memoryId`) across everything. */

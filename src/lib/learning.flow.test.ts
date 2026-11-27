@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, type Memory } from './db'
-import { loadChunkInfos, loadPlan, recordPlay } from './learning'
+import { loadChunkInfos, loadPlan, planFor, recordPlay } from './learning'
 
 const seg = (id: string, verse: number) => ({ id, kind: 'bible' as const, bookId: 'MAT', chapter: 5, verse, text: `verse ${verse}`, original: `verse ${verse}` })
 const memory: Memory = {
@@ -46,6 +46,21 @@ describe('learning flow', () => {
     const plan = await loadPlan('m1')
     expect(plan?.reason).toBe('new')
     expect(plan?.info.chunkId).toBe('c2') // c1 is not due yet, c2 is new
+  })
+
+  it('rotates the game between coached plays of the same chunk', async () => {
+    const urls: string[] = []
+    let stage = 0
+    for (let i = 0; i < 3; i++) {
+      // like tapping chunk 1 on the map
+      const info = (await loadChunkInfos('m1')).find((c) => c.chunkId === 'c1')!
+      urls.push(planFor(info).url.split('?')[0])
+      const out = await play('c1', ['s1', 's2'], 0.7, stage) // 0.7: stays in the same band
+      stage = out!.stage
+    }
+    expect(stage).toBe(0)
+    expect(urls).toEqual(['/memory/m1/order/c1', '/memory/m1/letters/c1', '/memory/m1/fade/c1/letters'])
+    expect((await db.coach.get('c1'))?.plays).toBe(3)
   })
 
   it('free play schedules verses but does not touch the coach ladder', async () => {

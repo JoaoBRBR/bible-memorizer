@@ -2,21 +2,60 @@ import type { Tier } from './srs'
 
 export type GameKind = 'order' | 'fade-letters' | 'fade-type' | 'type' | 'letters'
 
-export interface Stage { game: GameKind; level: number; tier: Tier; label: string }
+/** One way of practising at a given difficulty. */
+export interface Variant { game: GameKind; level: number; label: string; emoji: string }
 
-/** From easiest to hardest. The coach walks a chunk up (or back down) this ladder. */
-export const LADDER: Stage[] = [
-  { game: 'order', level: 0, tier: 1, label: 'Word order, a few gaps' },
-  { game: 'order', level: 2, tier: 1, label: 'Word order, more gaps' },
-  { game: 'fade-letters', level: 0, tier: 2, label: 'First letters' },
-  { game: 'fade-letters', level: 2, tier: 2, label: 'First letters, fading' },
-  { game: 'fade-type', level: 1, tier: 2, label: 'Typing, fading' },
-  { game: 'fade-type', level: 3, tier: 2, label: 'Typing, mostly hidden' },
-  { game: 'fade-letters', level: 5, tier: 3, label: 'First letters from memory' },
-  { game: 'fade-type', level: 5, tier: 3, label: 'Typing from memory' },
-  { game: 'type', level: 0, tier: 3, label: 'Free recall' },
+/**
+ * Difficulty bands, from easiest to hardest. Each band offers several games of similar difficulty,
+ * and the coach rotates through them so a chunk is never practised the same way twice in a row.
+ * The coach walks a chunk up (or back down) the bands as your results improve (or slip).
+ */
+export const BANDS: Variant[][] = [
+  [ // warm-up: recognise and recite
+    { game: 'order', level: 0, label: 'Word order · a few gaps', emoji: '🔀' },
+    { game: 'letters', level: 0, label: 'First letters · tap to peek', emoji: '🔤' },
+    { game: 'fade-letters', level: 0, label: 'Practice · first letters', emoji: '✍️' },
+  ],
+  [
+    { game: 'order', level: 1, label: 'Word order · 8 gaps', emoji: '🔀' },
+    { game: 'fade-letters', level: 1, label: 'Practice · first letters', emoji: '✍️' },
+    { game: 'fade-type', level: 0, label: 'Practice · type the words', emoji: '⌨️' },
+  ],
+  [
+    { game: 'order', level: 2, label: 'Word order · half the verse', emoji: '🔀' },
+    { game: 'fade-letters', level: 2, label: 'Practice · first letters', emoji: '✍️' },
+    { game: 'fade-type', level: 1, label: 'Practice · type the words', emoji: '⌨️' },
+  ],
+  [
+    { game: 'order', level: 3, label: 'Word order · most of the verse', emoji: '🔀' },
+    { game: 'fade-letters', level: 3, label: 'Practice · first letters', emoji: '✍️' },
+    { game: 'fade-type', level: 2, label: 'Practice · type the words', emoji: '⌨️' },
+  ],
+  [
+    { game: 'order', level: 4, label: 'Word order · whole verses', emoji: '🔀' },
+    { game: 'fade-letters', level: 4, label: 'Practice · first letters', emoji: '✍️' },
+    { game: 'fade-type', level: 3, label: 'Practice · type the words', emoji: '⌨️' },
+  ],
+  [
+    { game: 'order', level: 5, label: 'Word order · with extra words', emoji: '🔀' },
+    { game: 'fade-letters', level: 5, label: 'Practice · nothing shown', emoji: '✍️' },
+    { game: 'fade-type', level: 4, label: 'Practice · type the words', emoji: '⌨️' },
+  ],
+  [ // from memory
+    { game: 'fade-type', level: 5, label: 'Practice · type from memory', emoji: '⌨️' },
+    { game: 'type', level: 0, label: 'Type it · free recall', emoji: '📝' },
+    { game: 'fade-letters', level: 5, label: 'Practice · first letters from memory', emoji: '✍️' },
+  ],
 ]
-export const MAX_STAGE = LADDER.length - 1
+export const MAX_STAGE = BANDS.length - 1
+
+const clampStage = (stage: number) => Math.min(Math.max(Math.trunc(stage) || 0, 0), MAX_STAGE)
+
+/** The game to play in a band. `plays` (how often this chunk was coached) rotates through the options. */
+export function variantFor(stage: number, plays: number): Variant {
+  const band = BANDS[clampStage(stage)]
+  return band[Math.max(0, Math.trunc(plays) || 0) % band.length]
+}
 
 /** How demanding a game is when played freely (outside the coach). */
 export function tierOf(game: GameKind, level: number): Tier {
@@ -45,11 +84,12 @@ export function stageToPlay(saved: number, meanRetrievability: number | null): n
   return clamped
 }
 
-/** Route for a stage. `coach=1` makes the game report back to the coach and show "Continue". */
-export function stageUrl(memoryId: string, chunkId: string, stage: number): string {
-  const s = LADDER[Math.min(Math.max(stage, 0), MAX_STAGE)]
-  const q = `?coach=1&stage=${stage}&level=${s.level}`
-  switch (s.game) {
+/** Route for a band + rotation. `coach=1` makes the game report back to the coach and show "Continue". */
+export function stageUrl(memoryId: string, chunkId: string, stage: number, plays = 0): string {
+  const st = clampStage(stage)
+  const v = variantFor(st, plays)
+  const q = `?coach=1&stage=${st}&level=${v.level}`
+  switch (v.game) {
     case 'order': return `/memory/${memoryId}/order/${chunkId}${q}`
     case 'fade-letters': return `/memory/${memoryId}/fade/${chunkId}/letters${q}`
     case 'fade-type': return `/memory/${memoryId}/fade/${chunkId}/type${q}`

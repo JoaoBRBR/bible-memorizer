@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { advanceStage, pickTarget, stageToPlay, stageUrl, tierOf, type Candidate, type GameKind, type Reason } from './coach'
 import { db, type CardRecord, type CoachState, type Memory } from './db'
 import type { SegmentScore } from './segments'
@@ -109,4 +110,27 @@ export function describePlan(plan: Plan | null, dueChunks: number): string {
   if (plan.reason === 'due') return dueChunks > 1 ? `${dueChunks} chunks to review` : '1 chunk to review'
   if (plan.reason === 'new') return `Learn: ${plan.info.title}`
   return 'Nothing due. Strengthen the weakest part'
+}
+
+/** Coach info from the URL of a game page (`?coach=1&stage=3&level=2`). */
+export function useCoachParams() {
+  const [sp] = useSearchParams()
+  const coached = sp.get('coach') === '1'
+  const stage = Number(sp.get('stage') ?? 0)
+  const levelParam = sp.get('level')
+  return {
+    coached,
+    stage: Number.isFinite(stage) ? stage : 0,
+    /** Level the coach wants, or null when playing freely. */
+    forcedLevel: coached && levelParam !== null && Number.isFinite(Number(levelParam)) ? Number(levelParam) : null,
+  }
+}
+
+/** "Continue" after a coached game: go to whatever the coach picks next in this memory. */
+export function useContinue(memoryId: string) {
+  const navigate = useNavigate()
+  return async () => {
+    const plan = await loadPlan(memoryId)
+    navigate(plan ? plan.url : `/memory/${memoryId}`)
+  }
 }

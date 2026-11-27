@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import Home from './pages/Home'
 import Browse from './pages/Browse'
 import NewMemory from './pages/NewMemory'
@@ -14,6 +14,8 @@ const tab = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export default function App() {
+  // Game pages restart on every navigation, even to the same route (coach "Continue").
+  const { key } = useLocation()
   return (
     <div className="mx-auto flex h-full max-w-2xl flex-col">
       <main className="flex-1 overflow-y-auto px-4 pb-6 pt-6">
@@ -22,10 +24,10 @@ export default function App() {
           <Route path="/bible/*" element={<Browse />} />
           <Route path="/new" element={<NewMemory />} />
           <Route path="/memory/:id" element={<MemoryView />} />
-          <Route path="/memory/:id/type/:chunkId" element={<TypeGame />} />
-          <Route path="/memory/:id/letters/:chunkId" element={<LettersGame />} />
-          <Route path="/memory/:id/fade/:chunkId/:variant" element={<FadeGame />} />
-          <Route path="/memory/:id/order/:chunkId" element={<OrderGame />} />
+          <Route path="/memory/:id/type/:chunkId" element={<TypeGame key={key} />} />
+          <Route path="/memory/:id/letters/:chunkId" element={<LettersGame key={key} />} />
+          <Route path="/memory/:id/fade/:chunkId/:variant" element={<FadeGame key={key} />} />
+          <Route path="/memory/:id/order/:chunkId" element={<OrderGame key={key} />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

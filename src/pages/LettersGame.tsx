@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { db, newId } from '../lib/db'
 import { lettersScore } from '../lib/letters'
 import { initialOf } from '../lib/typing'
+import { recordPlay } from '../lib/learning'
 
 const PASS = 0.9
 
@@ -37,6 +38,16 @@ export default function LettersGame() {
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'letters',
       accuracy: score, wpm: 0, durationMs: Date.now() - startedAt.current, hinted: peeked.size > 0, at: Date.now(),
     })
+    await recordPlay(
+      {
+        memoryId: memory.id, chunkId: chunk.id, game: 'letters', level: 0, score,
+        segments: verses.map(({ seg, words }) => {
+          const peekedHere = words.filter((_, wi) => peeked.has(`${seg.id}:${wi}`)).length
+          return { segId: seg.id, score: words.length ? 1 - peekedHere / words.length : 1 }
+        }),
+      },
+      null,
+    )
   }
 
   const retry = () => { setPeeked(new Set()); setDone(false); startedAt.current = Date.now() }

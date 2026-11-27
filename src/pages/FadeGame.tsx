@@ -7,11 +7,13 @@ import {
   type Judgement, type Variant, type WordResult,
 } from '../lib/fade'
 import { wordsPerMinute } from '../lib/typing'
+import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
+import type { SegmentScore } from '../lib/segments'
 import { useSettings } from '../store'
 
 const PASS = 0.85
 
-interface Summary { score: number; revealed: number; close: number; perfect: number; total: number }
+interface Summary { score: number; revealed: number; close: number; perfect: number; total: number; segments: SegmentScore[] }
 interface Outcome { level: number; change: 'up' | 'down' | 'same' }
 
 export default function FadeGame() {
@@ -28,12 +30,13 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const progress = useLiveQuery(() => db.progress.get(`${chunkId}:${variant}`).then((p) => p ?? null), [chunkId, variant])
 
+  const { coached, stage, forcedLevel } = useCoachParams()
   const [level, setLevel] = useState<number | null>(null)
   const [runKey, setRunKey] = useState(0)
 
   useEffect(() => { setFadeVariant(variant) }, [variant, setFadeVariant])
   // Start at the saved level once it has loaded.
-  useEffect(() => { if (progress !== undefined && level === null) setLevel(progress?.level ?? 0) }, [progress, level])
+  useEffect(() => { if (progress !== undefined && level === null) setLevel(forcedLevel ?? progress?.level ?? 0) }, [progress, level, forcedLevel])
 
   if (memory === undefined || progress === undefined || level === null) return <p className="text-muted">Loading…</p>
   const chunk = memory?.chunks.find((c) => c.id === chunkId)
@@ -43,14 +46,19 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
 
   const restart = (l: number) => { setLevel(Math.min(Math.max(l, 0), MAX_LEVEL)); setRunKey((k) => k + 1) }
 
-  const onFinish = (summary: Summary, durationMs: number, typedChars: number): Outcome => {
-    const out = nextLevel(level, summary.score)
+  const onFinish = async (summary: Summary, durationMs: number, typedChars: number): Promise<Outcome> => {
     const now = Date.now()
     void db.attempts.add({
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: variant === 'type' ? 'fade-type' : 'fade-letters',
       accuracy: summary.score, wpm: variant === 'type' ? wordsPerMinute(typedChars, durationMs) : 0,
       durationMs, hinted: summary.revealed > 0, at: now,
     })
+    const played = await recordPlay(
+      { memoryId: memory.id, chunkId: chunk.id, game: variant === 'type' ? 'fade-type' : 'fade-letters', level, segments: summary.segments, score: summary.score },
+      coached ? { stage } : null,
+    )
+    if (coached) return { level, change: played?.change ?? 'same' }
+    const out = nextLevel(level, summary.score)
     void db.progress.put({
       id: `${chunk.id}:${variant}`, memoryId: memory.id, chunkId: chunk.id, variant,
       level: out.level, runs: (progress?.runs ?? 0) + 1, updatedAt: now,
@@ -62,6 +70,7 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
     <div className="flex flex-col gap-4 pb-44">
       <div className="flex items-center gap-3">
         <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label="Close">✕</Link>
+        {coached ? <div className="flex-1" /> : (
         <div className="flex flex-1 rounded-xl border-2 border-line p-0.5 text-center text-sm">
           {(['type', 'letters'] as const).map((v) => (
             <button
@@ -73,17 +82,22 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
             </button>
           ))}
         </div>
+        )}
       </div>
 
       <div>
-        <p className="text-sm uppercase tracking-widest text-muted">Practice</p>
+        <p className="text-sm uppercase tracking-widest text-muted">Practice{coached ? ' · picked for you' : ''}</p>
         <h1 className="text-2xl font-black">{chunk.title}</h1>
+        {coached ? (
+          <p className="mt-1 text-sm text-muted">{variant === 'type' ? 'Words' : 'First letters'} · {levelLabel(level)}</p>
+        ) : (
         <div className="mt-2 flex items-center gap-2 text-sm">
           <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level <= 0} onClick={() => restart(level - 1)} aria-label="Easier">◂</button>
           <span className="font-extrabold text-green-dark">🌱 Level {level + 1}/{LEVELS.length}</span>
           <span className="text-muted">· {levelLabel(level)}</span>
           <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level >= MAX_LEVEL} onClick={() => restart(level + 1)} aria-label="Harder">▸</button>
         </div>
+        )}
       </div>
 
       <Run
@@ -92,6 +106,7 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
         chunk={chunk}
         variant={variant}
         level={level}
+        coached={coached}
         onFinish={onFinish}
         onAgain={restart}
       />
@@ -99,15 +114,17 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
   )
 }
 
-function Run({ chunk, variant, level, onFinish, onAgain }: {
+function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
   memory: Memory
   chunk: Chunk
   variant: Variant
   level: number
-  onFinish: (s: Summary, durationMs: number, typedChars: number) => Outcome
+  coached: boolean
+  onFinish: (s: Summary, durationMs: number, typedChars: number) => Promise<Outcome>
   onAgain: (level: number) => void
 }) {
-  const { id: memoryId = '' } = useParams()
+  const memoryId = memory.id
+  const goNext = useContinue(memoryId)
   const verses = chunk.segments.map((seg) => ({ seg, words: seg.text.split(/\s+/).filter(Boolean) }))
 
   const firstFrom = (v: number, w: number): [number, number] | null => {
@@ -172,9 +189,14 @@ function Run({ chunk, variant, level, onFinish, onAgain }: {
         revealed: list.filter((r) => r.revealed).length,
         close: list.filter((r) => !r.revealed && (r.close || r.mistakes > 0)).length,
         perfect: list.filter((r) => wordScore(r) === 1).length,
+        segments: verses.map(({ seg, words }, vi) => {
+          const scorableIdx = words.map((w, wi) => (isScorable(w) ? wi : -1)).filter((wi) => wi >= 0)
+          const sumScores = scorableIdx.reduce((n, wi) => n + wordScore(all[key(vi, wi)] ?? emptyResult()), 0)
+          return { segId: seg.id, score: scorableIdx.length ? sumScores / scorableIdx.length : 1 }
+        }),
       }
       setSummary(sum)
-      setOutcome(onFinish(sum, startedAt.current ? Date.now() - startedAt.current : 0, typedChars.current))
+      void onFinish(sum, startedAt.current ? Date.now() - startedAt.current : 0, typedChars.current).then(setOutcome)
     }
   }
 
@@ -301,12 +323,21 @@ function Run({ chunk, variant, level, onFinish, onAgain }: {
                   {summary.perfect}/{summary.total} first try
                   {summary.revealed ? ` · ${summary.revealed} shown` : ''}
                   {outcome.change === 'down' ? ' · easier next time' : ''}
-                  {outcome.change === 'up' ? ` · next: ${levelLabel(outcome.level)}` : ''}
+                  {outcome.change === 'up' ? (coached ? ' · harder next time' : ` · next: ${levelLabel(outcome.level)}`) : ''}
                 </div>
               </div>
               <div className="flex shrink-0 gap-2">
-                <button className="btn btn-ghost" onClick={() => onAgain(outcome.level)}>Again</button>
-                <Link to={`/memory/${memoryId}`} className="btn">Done</Link>
+                {coached ? (
+                  <>
+                    <Link to={`/memory/${memoryId}`} className="btn btn-ghost">Path</Link>
+                    <button className="btn" onClick={() => void goNext()}>Continue</button>
+                  </>
+                ) : (
+                  <>
+                    <button className="btn btn-ghost" onClick={() => onAgain(outcome.level)}>Again</button>
+                    <Link to={`/memory/${memoryId}`} className="btn">Done</Link>
+                  </>
+                )}
               </div>
             </>
           ) : null}

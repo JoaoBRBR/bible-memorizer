@@ -3,6 +3,8 @@ import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { db, newId } from '../lib/db'
 import { initials, scoreTyping, wordsPerMinute, type Op, type TypingResult } from '../lib/typing'
+import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
+import { segmentScoresFromOps } from '../lib/segments'
 
 const PASS = 0.9
 
@@ -40,7 +42,9 @@ export default function TypeGame() {
   const [typed, setTyped] = useState('')
   const [hint, setHint] = useState(false)
   const [hinted, setHinted] = useState(false)
-  const [result, setResult] = useState<(TypingResult & { wpm: number }) | null>(null)
+  const [result, setResult] = useState<(TypingResult & { wpm: number; change?: 'up' | 'down' | 'same' }) | null>(null)
+  const { coached, stage } = useCoachParams()
+  const goNext = useContinue(id)
   const startedAt = useRef<number | null>(null)
 
   if (memory === undefined) return <p className="text-muted">Loading…</p>
@@ -65,6 +69,11 @@ export default function TypeGame() {
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'type',
       accuracy: r.accuracy, wpm, durationMs, hinted, at: Date.now(),
     })
+    const played = await recordPlay(
+      { memoryId: memory.id, chunkId: chunk.id, game: 'type', level: 0, segments: segmentScoresFromOps(r.ops, chunk.segments), score: hinted ? Math.min(r.accuracy, 0.9) : r.accuracy },
+      coached ? { stage } : null,
+    )
+    if (played) setResult((prev) => (prev ? { ...prev, change: played.change } : prev))
   }
 
   const retry = () => {
@@ -134,11 +143,20 @@ export default function TypeGame() {
             <>
               <div className={passed ? 'text-green-dark' : 'text-red'}>
                 <div className="text-xl font-black">{passed ? 'Great job!' : 'Keep going!'} {pct}%</div>
-                <div className="text-sm">{result.correct}/{result.expectedCount} words right{result.wpm ? ` · ${result.wpm} WPM` : ''}{hinted ? ' · hint used' : ''}</div>
+                <div className="text-sm">{result.correct}/{result.expectedCount} words right{result.wpm ? ` · ${result.wpm} WPM` : ''}{hinted ? ' · hint used' : ''}{result.change === 'up' ? ' · harder next time' : result.change === 'down' ? ' · easier next time' : ''}</div>
               </div>
               <div className="flex gap-2">
-                <button className="btn btn-ghost" onClick={retry}>Retry</button>
-                <Link to={`/memory/${memory.id}`} className="btn">Done</Link>
+                {coached ? (
+                  <>
+                    <Link to={`/memory/${memory.id}`} className="btn btn-ghost">Path</Link>
+                    <button className="btn" onClick={() => void goNext()}>Continue</button>
+                  </>
+                ) : (
+                  <>
+                    <button className="btn btn-ghost" onClick={retry}>Retry</button>
+                    <Link to={`/memory/${memory.id}`} className="btn">Done</Link>
+                  </>
+                )}
               </div>
             </>
           )}

@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useCoachParams, useContinue, recordPlay } from '../lib/learning'
+import type { SegmentScore } from '../lib/segments'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
 import { isScorable, nextLevel } from '../lib/fade'
 import {
@@ -24,7 +26,7 @@ interface Round {
   hints: number
   hinted: string[] // chip ids placed by a hint
 }
-interface Summary { score: number; shown: number; hints: number; verses: number; weak: string[] }
+interface Summary { score: number; shown: number; hints: number; verses: number; weak: string[]; segments: SegmentScore[] }
 interface Outcome { level: number; change: 'up' | 'down' | 'same' }
 
 export default function OrderGame() {
@@ -35,10 +37,13 @@ export default function OrderGame() {
 function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const progress = useLiveQuery(() => db.progress.get(`${chunkId}:order`).then((p) => p ?? null), [chunkId])
+  const { coached, stage, forcedLevel } = useCoachParams()
   const [level, setLevel] = useState<number | null>(null)
   const [runKey, setRunKey] = useState(0)
 
-  useEffect(() => { if (progress !== undefined && level === null) setLevel(progress?.level ?? 0) }, [progress, level])
+  useEffect(() => {
+    if (progress !== undefined && level === null) setLevel(forcedLevel ?? progress?.level ?? 0)
+  }, [progress, level, forcedLevel])
 
   if (memory === undefined || progress === undefined || level === null) return <p className="text-muted">Loading…</p>
   const chunk = memory?.chunks.find((c) => c.id === chunkId)
@@ -48,13 +53,18 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
 
   const restart = (l: number) => { setLevel(Math.min(Math.max(l, 0), ORDER_MAX)); setRunKey((k) => k + 1) }
 
-  const onFinish = (summary: Summary, durationMs: number): Outcome => {
-    const out = nextLevel(level, summary.score, ORDER_MAX)
+  const onFinish = async (summary: Summary, durationMs: number): Promise<Outcome> => {
     const now = Date.now()
     void db.attempts.add({
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'order',
       accuracy: summary.score, wpm: 0, durationMs, hinted: summary.shown + summary.hints > 0, weakSegments: summary.weak, at: now,
     })
+    const played = await recordPlay(
+      { memoryId: memory.id, chunkId: chunk.id, game: 'order', level, segments: summary.segments, score: summary.score },
+      coached ? { stage } : null,
+    )
+    if (coached) return { level, change: played?.change ?? 'same' }
+    const out = nextLevel(level, summary.score, ORDER_MAX)
     void db.progress.put({
       id: `${chunk.id}:order`, memoryId: memory.id, chunkId: chunk.id, variant: 'order',
       level: out.level, runs: (progress?.runs ?? 0) + 1, updatedAt: now,
@@ -70,23 +80,28 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
       </div>
       <div>
         <h1 className="text-2xl font-black">{chunk.title}</h1>
+        {coached ? (
+          <p className="mt-1 text-sm text-muted">Picked for you · {orderLevelLabel(level)}</p>
+        ) : (
         <div className="mt-2 flex items-center gap-2 text-sm">
           <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level <= 0} onClick={() => restart(level - 1)} aria-label="Easier">◂</button>
           <span className="font-extrabold text-green-dark">🌱 Level {level + 1}/{DECOY_COUNTS.length}</span>
           <span className="text-muted">· {orderLevelLabel(level)}</span>
           <button className="btn btn-ghost !px-2.5 !py-0.5" disabled={level >= ORDER_MAX} onClick={() => restart(level + 1)} aria-label="Harder">▸</button>
         </div>
+        )}
       </div>
-      <Run key={`${level}:${runKey}`} memory={memory} chunk={chunk} level={level} onFinish={onFinish} onAgain={restart} />
+      <Run key={`${level}:${runKey}`} memory={memory} chunk={chunk} level={level} coached={coached} onFinish={onFinish} onAgain={restart} />
     </div>
   )
 }
 
-function Run({ memory, chunk, level, onFinish, onAgain }: {
+function Run({ memory, chunk, level, coached, onFinish, onAgain }: {
   memory: Memory
   chunk: Chunk
   level: number
-  onFinish: (s: Summary, durationMs: number) => Outcome
+  coached: boolean
+  onFinish: (s: Summary, durationMs: number) => Promise<Outcome>
   onAgain: (level: number) => void
 }) {
   const verses = chunk.segments.map((seg) => ({ seg, words: seg.text.split(/\s+/).filter(isScorable) }))
@@ -108,6 +123,7 @@ function Run({ memory, chunk, level, onFinish, onAgain }: {
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [summary, setSummary] = useState<Summary | null>(null)
   const startedAt = useRef(Date.now())
+  const goNext = useContinue(memory.id)
   const cardRef = useRef<HTMLDivElement>(null)
 
   const finished = summary !== null
@@ -170,9 +186,10 @@ function Run({ memory, chunk, level, onFinish, onAgain }: {
       const sum: Summary = {
         score: runScore(all), shown: all.filter((v) => v.shown).length, hints: all.reduce((n, v) => n + v.hints, 0),
         verses: all.length, weak: all.filter((v) => v.weak).map((v) => v.segId),
+        segments: all.map((v) => ({ segId: v.segId, score: v.score })),
       }
       setSummary(sum)
-      setOutcome(onFinish(sum, Date.now() - startedAt.current))
+      void onFinish(sum, Date.now() - startedAt.current).then(setOutcome)
     }
   }
 
@@ -270,12 +287,21 @@ function Run({ memory, chunk, level, onFinish, onAgain }: {
                   {summary.hints ? ` · ${summary.hints} hint${summary.hints > 1 ? 's' : ''}` : ''}
                   {summary.shown ? ` · ${summary.shown} shown` : ''}
                   {outcome.change === 'down' ? ' · easier next time' : ''}
-                  {outcome.change === 'up' ? ` · next: ${orderLevelLabel(outcome.level)}` : ''}
+                  {outcome.change === 'up' ? (coached ? ' · harder next time' : ` · next: ${orderLevelLabel(outcome.level)}`) : ''}
                 </div>
               </div>
               <div className="flex shrink-0 gap-2">
-                <button className="btn btn-ghost" onClick={() => onAgain(outcome.level)}>Again</button>
-                <Link to={`/memory/${memory.id}`} className="btn">Done</Link>
+                {coached ? (
+                  <>
+                    <Link to={`/memory/${memory.id}`} className="btn btn-ghost">Path</Link>
+                    <button className="btn" onClick={() => void goNext()}>Continue</button>
+                  </>
+                ) : (
+                  <>
+                    <button className="btn btn-ghost" onClick={() => onAgain(outcome.level)}>Again</button>
+                    <Link to={`/memory/${memory.id}`} className="btn">Done</Link>
+                  </>
+                )}
               </div>
             </>
           ) : round.status === 'correct' ? (

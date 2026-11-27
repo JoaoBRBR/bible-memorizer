@@ -134,3 +134,13 @@ export function useContinue(memoryId: string) {
     navigate(plan ? plan.url : `/memory/${memoryId}`)
   }
 }
+
+/** Roll chunk rows up: overall mastery (weighted by verses) and how many chunks are due now. */
+export function summarizeInfos(infos: ChunkInfo[], nowMs = Date.now()): { mastery: number; dueChunks: number; verses: number } {
+  const verses = infos.reduce((n, i) => n + i.segmentCount, 0)
+  return {
+    verses,
+    mastery: verses ? infos.reduce((n, i) => n + i.mastery * i.segmentCount, 0) / verses : 0,
+    dueChunks: infos.filter((i) => i.learned && i.dueAt !== null && i.dueAt <= nowMs).length,
+  }
+}

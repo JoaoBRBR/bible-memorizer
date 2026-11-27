@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { getBook, loadTranslation, type Translation } from '../lib/bible'
 import { autoBreaks, splitAt } from '../lib/chunking'
 import { chunkLabel, saveMemory, selectionToVerses } from '../lib/memory'
+import IconPicker from '../components/IconPicker'
 import { formatSelection } from '../lib/selection'
 import { useSelection } from '../store'
 
@@ -36,6 +37,7 @@ function Editor({ t, book, refs, onSaved }: { t: Translation; book: NonNullable<
   const [target, setTarget] = useState(5)
   const [breaks, setBreaks] = useState<number[]>(() => autoBreaks(verses, 5))
   const [titles, setTitles] = useState<Record<number, string>>({})
+  const [icons, setIcons] = useState<Record<number, string>>({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -48,7 +50,7 @@ function Editor({ t, book, refs, onSaved }: { t: Translation; book: NonNullable<
   const save = async () => {
     setSaving(true); setSaveError(null)
     try {
-      const id = await saveMemory({ title, t, book, verses, breaks, titles })
+      const id = await saveMemory({ title, t, book, verses, breaks, titles, icons })
       onSaved()
       navigate(`/memory/${id}`, { replace: true })
     } catch (e) {
@@ -77,7 +79,7 @@ function Editor({ t, book, refs, onSaved }: { t: Translation; book: NonNullable<
           <button className="btn btn-ghost !px-3 !py-1" disabled={target >= TARGET_MAX} onClick={() => regroup(target + 1)} aria-label="Bigger chunks">+</button>
         </div>
       </div>
-      <p className="-mt-3 text-sm text-muted">Chunks are suggested automatically. Tap “split” between verses, or “join”, to change them.</p>
+      <p className="-mt-3 text-sm text-muted">Chunks are suggested automatically. Tap “split” between verses, or “join”, to change them. Give a chunk a name and an emoji if you like.</p>
 
       {groups.map((group, gi) => {
         const start = starts[gi]
@@ -86,13 +88,19 @@ function Editor({ t, book, refs, onSaved }: { t: Translation; book: NonNullable<
             {gi > 0 && (
               <button className="self-start text-sm text-blue" onClick={() => toggleBreak(start)}>⤒ Join with previous</button>
             )}
-            <input
-              value={titles[start] ?? ''}
-              onChange={(e) => setTitles((x) => ({ ...x, [start]: e.target.value }))}
-              placeholder={chunkLabel(book, group)}
-              className="card bg-green-soft p-2 font-extrabold"
-              aria-label={`Title of chunk ${gi + 1}`}
-            />
+            <div className="flex items-center gap-2">
+              <IconPicker
+                value={icons[start]}
+                onChange={(icon) => setIcons((x) => { const next = { ...x }; if (icon) next[start] = icon; else delete next[start]; return next })}
+              />
+              <input
+                value={titles[start] ?? ''}
+                onChange={(e) => setTitles((x) => ({ ...x, [start]: e.target.value }))}
+                placeholder={chunkLabel(book, group)}
+                className="card min-w-0 flex-1 bg-green-soft p-2.5 font-extrabold"
+                aria-label={`Title of chunk ${gi + 1}`}
+              />
+            </div>
             <ul className="flex flex-col">
               {group.map((v, vi) => (
                 <li key={`${v.chapter}:${v.verse}`}>

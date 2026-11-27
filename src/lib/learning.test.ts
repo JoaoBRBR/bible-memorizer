@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Rating, type Grade } from 'ts-fsrs'
 import type { CardRecord, Memory } from './db'
-import { computeChunkInfos, describePlan, planNext } from './learning'
+import { computeChunkInfos, describePlan, planNext, summarizeInfos } from './learning'
 import { reviewCard } from './srs'
 
 const now = new Date('2026-03-01T10:00:00Z')
@@ -71,5 +71,18 @@ describe('describePlan', () => {
     const m = memory('m1', 10, [['s1']])
     const fresh = planNext(computeChunkInfos([m], [], [], now), now)
     expect(describePlan(fresh, 0)).toBe('Learn: Chunk 0')
+  })
+})
+
+describe('summarizeInfos', () => {
+  const m = memory('m1', 10, [['s1', 's2', 's3'], ['s4']])
+  it('is empty for nothing', () => expect(summarizeInfos([], now.getTime())).toEqual({ mastery: 0, dueChunks: 0, verses: 0 }))
+  it('weights mastery by verse count and counts due chunks', () => {
+    const old = new Date('2026-01-01T10:00:00Z')
+    const infos = computeChunkInfos([m], ['s1', 's2', 's3'].map((id) => record(id, m, 'm1-c0', old)), [], now)
+    const sum = summarizeInfos(infos, now.getTime())
+    expect(sum.verses).toBe(4)
+    expect(sum.dueChunks).toBe(1)
+    expect(sum.mastery).toBeCloseTo((infos[0].mastery * 3) / 4)
   })
 })

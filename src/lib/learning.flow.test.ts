@@ -1,0 +1,87 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { db, type Memory } from './db'
+import { loadChunkInfos, loadPlan, recordPlay } from './learning'
+
+const seg = (id: string, verse: number) => ({ id, kind: 'bible' as const, bookId: 'MAT', chapter: 5, verse, text: `verse ${verse}`, original: `verse ${verse}` })
+const memory: Memory = {
+  id: 'm1', title: 'Beatitudes', translationId: 'x', translationName: 'X', bookId: 'MAT', bookName: 'Mat',
+  createdAt: 0, updatedAt: 1,
+  chunks: [
+    { id: 'c1', title: 'One', segments: [seg('s1', 1), seg('s2', 2)] },
+    { id: 'c2', title: 'Two', segments: [seg('s3', 3)] },
+  ],
+}
+
+const play = (chunkId: string, segIds: string[], score: number, coachStage: number | null, game: 'order' | 'type' = 'order', level = 0) =>
+  recordPlay(
+    { memoryId: 'm1', chunkId, game, level, segments: segIds.map((segId) => ({ segId, score })), score },
+    coachStage === null ? null : { stage: coachStage },
+  )
+
+beforeEach(async () => {
+  await Promise.all([db.memories.clear(), db.cards.clear(), db.coach.clear()])
+  await db.memories.add(memory)
+})
+
+describe('learning flow', () => {
+  it('starts a new memory at chunk 1 with the easiest game', async () => {
+    const plan = await loadPlan('m1')
+    expect(plan?.reason).toBe('new')
+    expect(plan?.info.chunkId).toBe('c1')
+    expect(plan?.url).toBe('/memory/m1/order/c1?coach=1&stage=0&level=0')
+  })
+
+  it('a coached game schedules each verse, saves the stage, and moves on to the next chunk', async () => {
+    const out = await play('c1', ['s1', 's2'], 0.95, 0)
+    expect(out).toEqual({ stage: 1, change: 'up' })
+    expect(await db.cards.count()).toBe(2)
+    expect((await db.coach.get('c1'))?.stage).toBe(1)
+
+    const infos = await loadChunkInfos('m1')
+    expect(infos[0].learned).toBe(true)
+    expect(infos[0].mastery).toBeGreaterThan(0)
+    expect(infos[1].learned).toBe(false)
+
+    const plan = await loadPlan('m1')
+    expect(plan?.reason).toBe('new')
+    expect(plan?.info.chunkId).toBe('c2') // c1 is not due yet, c2 is new
+  })
+
+  it('free play schedules verses but does not touch the coach ladder', async () => {
+    const out = await play('c1', ['s1'], 1, null, 'type')
+    expect(out).toBeNull()
+    expect(await db.cards.count()).toBe(1)
+    expect(await db.coach.count()).toBe(0)
+  })
+
+  it('a weak run moves the stage back down', async () => {
+    await db.coach.put({ id: 'c1', memoryId: 'm1', stage: 3, updatedAt: 0 })
+    const out = await play('c1', ['s1', 's2'], 0.2, 3)
+    expect(out).toEqual({ stage: 2, change: 'down' })
+  })
+
+  it('a recognition game cannot push a verse as far as free recall', async () => {
+    await play('c1', ['s1'], 1, null, 'order') // tier 1, capped at Hard
+    await play('c2', ['s3'], 1, null, 'type') // tier 3, Easy
+    const weak = (await db.cards.get('s1'))!.card
+    const strong = (await db.cards.get('s3'))!.card
+    expect(strong.stability).toBeGreaterThan(weak.stability)
+  })
+
+  it('brings a chunk back as "due" once its date passes, and resumes at its saved stage', async () => {
+    await db.coach.put({ id: 'c1', memoryId: 'm1', stage: 4, updatedAt: 0 })
+    await play('c1', ['s1', 's2'], 0.9, null, 'type')
+    // pretend the cards fell due a long time ago
+    const past = Date.now() - 400 * 86400000
+    for (const r of await db.cards.toArray()) {
+      r.card.due = new Date(past); r.card.last_review = new Date(past - 5 * 86400000); r.due = past
+      await db.cards.put(r)
+    }
+    const plan = await loadPlan('m1')
+    expect(plan?.reason).toBe('due')
+    expect(plan?.info.chunkId).toBe('c1')
+    expect(plan?.info.dueCount).toBe(2)
+    expect(plan?.stageLabelIndex).toBe(3) // faded memory: one step easier than the saved stage 4
+  })
+})

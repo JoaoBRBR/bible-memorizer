@@ -3,16 +3,17 @@ import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { db, newId, type Memory } from '../lib/db'
 import { EXAM_PASS, SPOT_COUNT, canTakeExam, examOutcome, examStatus, examUnlocked, gradeAnswer, pickSpots, type ExamMode, type Spot } from '../lib/exam'
+import { FREE_HINTS, HINT_COST, extraHints, hintPenalty, maskedWord, maxHints, revealedAfter, scoreWithHints } from '../lib/examHints'
 import { answerInputProps } from '../lib/inputProps'
 import { useT } from '../lib/i18n'
 import { useChunkInfos } from '../lib/learning'
 import { useSettings } from '../store'
 
 type Step =
-  | { kind: 'spot'; spot: Spot; expected: string; label: string }
+  | { kind: 'spot'; spot: Spot; expected: string; label: string; chunkTitle: string }
   | { kind: 'run'; expected: string; label: string; icon?: string }
 
-interface Item { part: 'spot' | 'run'; label: string; score: number; expected: string; typed: string; words: number }
+interface Item { part: 'spot' | 'run'; label: string; score: number; expected: string; typed: string; words: number; hints: number }
 
 const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length
 const pct = (x: number) => `${Math.round(x * 100)}%`
@@ -50,23 +51,26 @@ function Exam({ memory }: { memory: Memory }) {
   const [mode, setMode] = useState<ExamMode>('full')
   const [steps, setSteps] = useState<Step[] | null>(null)
   const [answers, setAnswers] = useState<string[]>([])
+  const [hints, setHints] = useState<number[]>([])
+  const [seed] = useState(() => crypto.randomUUID()) // makes the random hint word differ between tests
   const [i, setI] = useState(0)
   const [result, setResult] = useState<{ items: Item[]; outcome: ReturnType<typeof examOutcome> } | null>(null)
 
   const start = () => {
     const spots = pickSpots(memory.chunks, SPOT_COUNT).map((spot): Step => ({
       kind: 'spot', spot, expected: spot.seg.text, label: `${memory.bookName} ${spot.seg.chapter}:${spot.seg.verse}`,
+      chunkTitle: memory.chunks.find((c) => c.id === spot.chunkId)?.title ?? '',
     }))
     const runs = memory.chunks.map((c): Step => ({ kind: 'run', expected: c.segments.map((s) => s.text).join(' '), label: c.title, icon: c.icon }))
     const all = [...spots, ...runs]
-    setSteps(all); setAnswers(all.map(() => '')); setI(0); startedAt.current = Date.now()
+    setSteps(all); setAnswers(all.map(() => '')); setHints(all.map(() => 0)); setI(0); startedAt.current = Date.now()
   }
 
   const finish = async (final: string[]) => {
     if (!steps) return
     const items: Item[] = steps.map((s, k) => ({
-      part: s.kind, label: s.label, expected: s.expected, typed: final[k],
-      score: gradeAnswer(mode, s.expected, final[k]), words: wordCount(s.expected),
+      part: s.kind, label: s.label, expected: s.expected, typed: final[k], hints: hints[k],
+      score: scoreWithHints(gradeAnswer(mode, s.expected, final[k]), hints[k]), words: wordCount(s.expected),
     }))
     const outcome = examOutcome(items.filter((x) => x.part === 'spot'), items.filter((x) => x.part === 'run'))
     setResult({ items, outcome })
@@ -109,6 +113,12 @@ function Exam({ memory }: { memory: Memory }) {
                 <span className="font-extrabold">{it.part === 'spot' ? '📍' : '📜'} {it.label}</span>
                 <span className={`font-black ${it.score >= EXAM_PASS ? 'text-green-dark' : 'text-red'}`}>{pct(it.score)}</span>
               </div>
+              {it.hints > 0 && (
+                <p className="text-sm text-muted">
+                  💡 {t(it.hints === 1 ? '{n} hint' : '{n} hints', { n: it.hints })}
+                  {extraHints(it.hints) > 0 && ` · ${t('more than the free ones: counted as not known (−{n})', { n: pct(hintPenalty(it.hints)) })}`}
+                </p>
+              )}
               {it.score < EXAM_PASS && <p className="mt-1 text-sm text-muted">{it.expected}</p>}
             </li>
           ))}
@@ -131,7 +141,7 @@ function Exam({ memory }: { memory: Memory }) {
         <div className="card flex flex-col gap-3 p-4">
           <p className="font-extrabold">{t('Prove that you remember it. No hints, no peeking, nothing shown.')}</p>
           <ol className="list-decimal pl-5 text-sm text-muted">
-            <li>{t('Verses by reference: {n} verses from different places. You get only the reference.', { n: Math.min(SPOT_COUNT, memory.chunks.reduce((n, c) => n + c.segments.length, 0)) })}</li>
+            <li>{t('Verses by reference: {n} verses from different places. You get the reference and the title of its chunk, with 3 free hints. More hints take points off.', { n: Math.min(SPOT_COUNT, memory.chunks.reduce((n, c) => n + c.segments.length, 0)) })}</li>
             <li>{t('The whole memory: chunk by chunk, from the title of each one.')}</li>
           </ol>
           <p className="text-sm text-muted">{t('You pass with {n} or more in both parts. One try a day.', { n: pct(EXAM_PASS) })}</p>
@@ -171,7 +181,33 @@ function Exam({ memory }: { memory: Memory }) {
       <div className="card flex flex-col items-center gap-1 p-5 text-center">
         <p className="text-sm uppercase tracking-widest text-muted">{step.kind === 'spot' ? t('Say this verse') : t('Say this chunk')}</p>
         <p className="text-2xl font-black">{step.kind === 'run' && step.icon && <span className="mr-2">{step.icon}</span>}{step.label}</p>
+        {step.kind === 'spot' && step.chunkTitle && <p className="text-sm text-muted">📜 {step.chunkTitle}</p>}
       </div>
+      {step.kind === 'spot' && (() => {
+        const tokens = step.expected.split(/\s+/).filter(Boolean)
+        const hintSeed = `${seed}:${step.spot.seg.id}`
+        const used = hints[i]
+        const shown = revealedAfter(tokens, hintSeed, used)
+        const left = Math.max(0, FREE_HINTS - used)
+        const none = used >= maxHints(tokens, hintSeed)
+        return (
+          <div className="flex flex-col gap-2">
+            {used > 0 && (
+              <p className="card flex flex-wrap gap-x-2 gap-y-1 bg-blue-soft p-3 text-lg leading-8 text-blue" aria-label={t('Hints')}>
+                {tokens.map((w, k) => (
+                  <span key={k} className={`tracking-wider ${shown[k] === 'full' ? 'font-black' : ''}`}>{maskedWord(w, shown[k])}</span>
+                ))}
+              </p>
+            )}
+            <div className="flex items-center justify-between gap-3">
+              <button className="btn btn-ghost !px-3 !py-2 !text-sm" disabled={none} onClick={() => setHints((h) => h.map((x, k) => (k === i ? x + 1 : x)))}>
+                💡 {t('Hint')} · {left > 0 ? t('{n} free', { n: left }) : `−${pct(HINT_COST)}`}
+              </button>
+              {used >= FREE_HINTS && <span className="text-sm font-bold text-gold">{t('Free hints used: more cost points')}</span>}
+            </div>
+          </div>
+        )
+      })()}
       <textarea
         key={i}
         value={answers[i]}

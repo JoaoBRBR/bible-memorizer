@@ -230,7 +230,7 @@ export const PT: Record<string, string> = {
   'Typed in full': 'Digitado por inteiro',
   'Practise the parts below, then try again tomorrow.': 'Pratique as partes abaixo e tente de novo amanhã.',
   'Prove that you remember it. No hints, no peeking, nothing shown.': 'Prove que você lembra. Sem dicas, sem espiar, nada à mostra.',
-  'Verses by reference: {n} verses from different places. You get only the reference.': 'Versículos pela referência: {n} versículos de lugares diferentes. Você recebe só a referência.',
+  'Verses by reference: {n} verses from different places. You get the reference and the title of its chunk, with 3 free hints. More hints take points off.': 'Versículos pela referência: {n} versículos de lugares diferentes. Você recebe a referência e o título do trecho, com 3 dicas grátis. Mais dicas tiram pontos.',
   'The whole memory: chunk by chunk, from the title of each one.': 'A memória inteira: trecho por trecho, a partir do título de cada um.',
   'You pass with {n} or more in both parts. One try a day.': 'Você passa com {n} ou mais nas duas partes. Uma tentativa por dia.',
   'How do you want to answer?': 'Como você quer responder?',
@@ -246,6 +246,12 @@ export const PT: Record<string, string> = {
   'Type the first letter of each word…': 'Digite a primeira letra de cada palavra…',
   'Next': 'Próximo',
   'Finish the test': 'Terminar o teste',
+
+  // exam hints
+  'Hints': 'Dicas',
+  '{n} free': '{n} grátis',
+  'Free hints used: more cost points': 'Dicas grátis usadas: mais dicas custam pontos',
+  'more than the free ones: counted as not known (−{n})': 'mais que as grátis: conta como não sabido (−{n})',
 
   // counts
   '{n} chunk': '{n} trecho',

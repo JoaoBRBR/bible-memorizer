@@ -11,3 +11,14 @@ describe('tip views', () => {
     expect(useSettings.getState().tipViews).toEqual({})
   })
 })
+
+describe('hidden verses', () => {
+  it('remembers which chunks are folded, per chunk, and unfolds on a second toggle', () => {
+    useSettings.setState({ hiddenVerses: {} })
+    useSettings.getState().toggleVerses('a')
+    useSettings.getState().toggleVerses('b')
+    expect(useSettings.getState().hiddenVerses).toEqual({ a: true, b: true })
+    useSettings.getState().toggleVerses('a')
+    expect(useSettings.getState().hiddenVerses).toEqual({ b: true })
+  })
+})

@@ -24,6 +24,9 @@ interface SettingsState {
   tipViews: Record<string, number>
   bumpTip: (id: string) => void
   resetTips: () => void
+  /** Chunks whose verses are folded away in Details (remembered between visits). */
+  hiddenVerses: Record<string, true>
+  toggleVerses: (chunkId: string) => void
 }
 export const useSettings = create<SettingsState>()(
   persist((set) => ({
@@ -40,6 +43,13 @@ export const useSettings = create<SettingsState>()(
     tipViews: {},
     bumpTip: (id) => set((s) => ({ tipViews: { ...s.tipViews, [id]: (s.tipViews[id] ?? 0) + 1 } })),
     resetTips: () => set({ tipViews: {} }),
+    hiddenVerses: {},
+    toggleVerses: (chunkId) => set((s) => {
+      const next = { ...s.hiddenVerses }
+      if (next[chunkId]) delete next[chunkId]
+      else next[chunkId] = true
+      return { hiddenVerses: next }
+    }),
   }), {
     name: 'memorizer-settings',
   }),

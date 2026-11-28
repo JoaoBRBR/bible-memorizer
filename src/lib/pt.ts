@@ -253,6 +253,17 @@ export const PT: Record<string, string> = {
   'Free hints used: more cost points': 'Dicas grátis usadas: mais dicas custam pontos',
   'more than the free ones: counted as not known (−{n})': 'mais que as grátis: conta como não sabido (−{n})',
 
+  // practising the final test
+  'Spot checks': 'Verificações por versículo',
+  'Whole test': 'Teste completo',
+  'practice': 'prática',
+  'Try the final test without any pressure:': 'Experimente o teste final sem pressão:',
+  'You can practise it from Details.': 'Você pode praticar em Detalhes.',
+  'This was practice: nothing was saved.': 'Isto foi prática: nada foi salvo.',
+  'Practise the parts below, then try again.': 'Pratique as partes abaixo e tente de novo.',
+  'Practice: the same questions, but nothing is saved and it does not count as the test.': 'Prática: as mesmas perguntas, mas nada é salvo e não conta como o teste.',
+  'Try it as it will be in the test.': 'Experimente como será no teste.',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

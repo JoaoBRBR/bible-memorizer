@@ -173,6 +173,11 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
             <Link to={`/memory/${memory.id}/cards/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🃏 {t('Card by card')}</Link>
             <Link to={`/memory/${memory.id}/blur/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🌫️ {t('Blur')}</Link>
           </div>
+          <p className="text-sm text-muted">{t('Try the final test without any pressure:')}</p>
+          <div className="flex flex-wrap gap-2">
+            <Link to={`/memory/${memory.id}/exam?practice=spots`} className="btn btn-ghost !px-3 !py-1.5 !text-xs">📍 {t('Spot checks')}</Link>
+            <Link to={`/memory/${memory.id}/exam?practice=all`} className="btn btn-ghost !px-3 !py-1.5 !text-xs">🏁 {t('Whole test')}</Link>
+          </div>
         </section>
       )}
 

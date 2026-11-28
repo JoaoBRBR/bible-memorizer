@@ -154,7 +154,7 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
         const date = (ms: number) => new Date(ms).toLocaleDateString(lang === 'pt' ? 'pt-BR' : 'en')
         const open = canTakeExam(unlocked, status)
         const body = !unlocked
-          ? { icon: '🔒', title: t('Final test'), text: t('Clear every chunk to unlock it ({a}/{b})', { a: cleared, b: infos.length }) }
+          ? { icon: '🔒', title: t('Final test'), text: `${t('Clear every chunk to unlock it ({a}/{b})', { a: cleared, b: infos.length })} · ${t('You can practise it from Details.')}` }
           : status.state === 'passed'
             ? { icon: '👑', title: t('Passed on {date}', { date: date(status.lastPassAt) }), text: t('{score} · {mode} · next test on {next}', { score: `${Math.round(status.score * 100)}%`, mode: status.mode === 'full' ? t('typed in full') : t('first letters'), next: date(status.dueAt) }) }
             : status.triedToday

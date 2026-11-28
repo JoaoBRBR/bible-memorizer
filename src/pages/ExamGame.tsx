@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { db, newId, type Memory } from '../lib/db'
 import { EXAM_PASS, SPOT_COUNT, canTakeExam, examOutcome, examStatus, examUnlocked, gradeAnswer, pickSpots, type ExamMode, type Spot } from '../lib/exam'
 import { FREE_HINTS, HINT_COST, extraHints, hintPenalty, maskedWord, maxHints, revealedAfter, scoreWithHints } from '../lib/examHints'
@@ -18,8 +18,12 @@ interface Item { part: 'spot' | 'run'; label: string; score: number; expected: s
 const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
+export type Practice = 'spots' | 'all' | null
+
 export default function ExamGame() {
   const { id = '' } = useParams()
+  const sp = useSearchParams()[0].get('practice')
+  const practice: Practice = sp === 'spots' || sp === 'all' ? sp : null
   const t = useT()
   const lang = useSettings((s) => s.lang)
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
@@ -30,6 +34,9 @@ export default function ExamGame() {
   if (!memory) return (
     <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Memory not found.')}</p></div>
   )
+
+  // Practice: the same questions any time, saved nowhere, no gates.
+  if (practice) return <Exam memory={memory} practice={practice} />
 
   const unlocked = examUnlocked(infos.map((i) => i.cleared))
   const status = examStatus(exams)
@@ -45,7 +52,7 @@ export default function ExamGame() {
   return <Exam memory={memory} />
 }
 
-function Exam({ memory }: { memory: Memory }) {
+function Exam({ memory, practice = null }: { memory: Memory; practice?: Practice }) {
   const t = useT()
   const startedAt = useRef(Date.now())
   const [mode, setMode] = useState<ExamMode>('full')
@@ -61,7 +68,7 @@ function Exam({ memory }: { memory: Memory }) {
       kind: 'spot', spot, expected: spot.seg.text, label: `${memory.bookName} ${spot.seg.chapter}:${spot.seg.verse}`,
       chunkTitle: memory.chunks.find((c) => c.id === spot.chunkId)?.title ?? '',
     }))
-    const runs = memory.chunks.map((c): Step => ({ kind: 'run', expected: c.segments.map((s) => s.text).join(' '), label: c.title, icon: c.icon }))
+    const runs = practice === 'spots' ? [] : memory.chunks.map((c): Step => ({ kind: 'run', expected: c.segments.map((s) => s.text).join(' '), label: c.title, icon: c.icon }))
     const all = [...spots, ...runs]
     setSteps(all); setAnswers(all.map(() => '')); setHints(all.map(() => 0)); setI(0); startedAt.current = Date.now()
   }
@@ -74,6 +81,7 @@ function Exam({ memory }: { memory: Memory }) {
     }))
     const outcome = examOutcome(items.filter((x) => x.part === 'spot'), items.filter((x) => x.part === 'run'))
     setResult({ items, outcome })
+    if (practice) return // practice leaves no trace
     const now = Date.now()
     await db.exams.add({ id: newId(), memoryId: memory.id, at: now, mode, spotScore: outcome.spotScore, runScore: outcome.runScore, score: outcome.score, passed: outcome.passed })
     // Counts as a game today, for the streak and the daily goal.
@@ -86,26 +94,30 @@ function Exam({ memory }: { memory: Memory }) {
   const header = (
     <div className="flex items-center gap-3">
       <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
-      <p className="text-sm uppercase tracking-widest text-muted">🏁 {t('Final test')}</p>
+      <p className="text-sm uppercase tracking-widest text-muted">{practice === 'spots' ? `📍 ${t('Spot checks')}` : `🏁 ${t('Final test')}`}{practice ? ` · ${t('practice')}` : ''}</p>
     </div>
   )
 
   // ——— results
   if (result) {
     const { outcome, items } = result
+    const ok = practice === 'spots' ? outcome.spotScore >= EXAM_PASS : outcome.passed
     return (
       <div className="flex flex-col gap-4 pb-32">
         {header}
-        <div className={`card flex flex-col items-center gap-1 p-5 text-center ${outcome.passed ? 'bg-green-soft' : 'bar-bad'}`}>
-          <div className="text-6xl" aria-hidden>{outcome.passed ? '👑' : '💪'}</div>
-          <h1 className="text-2xl font-black">{outcome.passed ? t('You remember it!') : t('Not yet')}</h1>
-          <p className="text-3xl font-black">{pct(outcome.score)}</p>
+        <div className={`card flex flex-col items-center gap-1 p-5 text-center ${ok ? 'bg-green-soft' : 'bar-bad'}`}>
+          <div className="text-6xl" aria-hidden>{ok ? (practice ? '🌟' : '👑') : '💪'}</div>
+          <h1 className="text-2xl font-black">{ok ? t('You remember it!') : t('Not yet')}</h1>
+          <p className="text-3xl font-black">{pct(practice === 'spots' ? outcome.spotScore : outcome.score)}</p>
           <p className="text-sm text-muted">
-            {t('Verses by reference')}: {pct(outcome.spotScore)} · {t('Whole memory')}: {pct(outcome.runScore)} · {t('Needs {n} in each', { n: pct(EXAM_PASS) })}
+            {practice === 'spots'
+              ? `${t('Verses by reference')}: ${pct(outcome.spotScore)}`
+              : `${t('Verses by reference')}: ${pct(outcome.spotScore)} · ${t('Whole memory')}: ${pct(outcome.runScore)} · ${t('Needs {n} in each', { n: pct(EXAM_PASS) })}`}
           </p>
+          {practice && <p className="text-sm font-bold text-blue">{t('This was practice: nothing was saved.')}</p>}
           <p className="text-sm text-muted">{mode === 'full' ? t('Typed in full') : t('First letters')}</p>
         </div>
-        {!outcome.passed && <p className="text-muted">{t('Practise the parts below, then try again tomorrow.')}</p>}
+        {!ok && <p className="text-muted">{practice ? t('Practise the parts below, then try again.') : t('Practise the parts below, then try again tomorrow.')}</p>}
         <ul className="flex flex-col gap-2">
           {items.map((it, k) => (
             <li key={k} className={`card p-3 ${it.score >= EXAM_PASS ? '' : '!border-gold'}`}>
@@ -139,12 +151,16 @@ function Exam({ memory }: { memory: Memory }) {
         {header}
         <h1 className="text-2xl font-black">{memory.title}</h1>
         <div className="card flex flex-col gap-3 p-4">
-          <p className="font-extrabold">{t('Prove that you remember it. No hints, no peeking, nothing shown.')}</p>
+          <p className="font-extrabold">{practice ? t('Try it as it will be in the test.') : t('Prove that you remember it. No hints, no peeking, nothing shown.')}</p>
           <ol className="list-decimal pl-5 text-sm text-muted">
             <li>{t('Verses by reference: {n} verses from different places. You get the reference and the title of its chunk, with 3 free hints. More hints take points off.', { n: Math.min(SPOT_COUNT, memory.chunks.reduce((n, c) => n + c.segments.length, 0)) })}</li>
-            <li>{t('The whole memory: chunk by chunk, from the title of each one.')}</li>
+            {practice !== 'spots' && <li>{t('The whole memory: chunk by chunk, from the title of each one.')}</li>}
           </ol>
-          <p className="text-sm text-muted">{t('You pass with {n} or more in both parts. One try a day.', { n: pct(EXAM_PASS) })}</p>
+          {practice ? (
+            <p className="text-sm font-bold text-blue">{t('Practice: the same questions, but nothing is saved and it does not count as the test.')}</p>
+          ) : (
+            <p className="text-sm text-muted">{t('You pass with {n} or more in both parts. One try a day.', { n: pct(EXAM_PASS) })}</p>
+          )}
         </div>
         <section className="flex flex-col gap-2" role="radiogroup" aria-label={t('How do you want to answer?')}>
           <h2 className="text-sm uppercase tracking-widest text-muted">{t('How do you want to answer?')}</h2>

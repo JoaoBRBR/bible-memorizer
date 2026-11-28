@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { useT } from './lib/i18n'
 import { applyTheme } from './lib/theme'
+import { useViewportFit } from './lib/viewport'
 import { useSettings } from './store'
 import Memories from './pages/Memories'
 import Home from './pages/Home'
@@ -37,9 +38,10 @@ export default function App() {
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [theme])
+  useViewportFit()
   useEffect(() => { document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en' }, [lang])
   return (
-    <div className="mx-auto flex h-full max-w-2xl flex-col">
+    <div className="mx-auto flex max-w-2xl flex-col" style={{ height: 'var(--app-h, 100%)' }}>
       <main className="flex-1 overflow-y-auto px-4 pb-6 pt-6">
         <Routes>
           <Route path="/" element={<Home />} />

@@ -5,6 +5,7 @@ import { db, newId } from '../lib/db'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
 import Tip from '../components/Tip'
+import { answerInputProps } from '../lib/inputProps'
 import { useT } from '../lib/i18n'
 import { initials, scoreTyping, wordsPerMinute, type Op, type TypingResult } from '../lib/typing'
 import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
@@ -114,7 +115,7 @@ export default function TypeGame() {
             onChange={(e) => onChange(e.target.value)}
             autoFocus
             rows={7}
-            autoCapitalize="off" autoCorrect="off" spellCheck={false}
+            {...answerInputProps}
             placeholder={t('Type the passage here…')}
             className="card w-full resize-none p-3 text-lg font-bold focus:border-blue focus:outline-none"
           />
@@ -141,7 +142,7 @@ export default function TypeGame() {
         </>
       )}
 
-      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${result ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : 'border-line bg-surface'}`}>
+      <div className={`fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${result ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : 'border-line bg-surface'}`}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           {!result ? (
             <>

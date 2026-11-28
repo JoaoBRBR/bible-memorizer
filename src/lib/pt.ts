@@ -159,6 +159,10 @@ export const PT: Record<string, string> = {
   'Remove “{name}” from this device? Memories you already made keep their verses.': 'Remover “{name}” deste aparelho? As memórias que você já fez mantêm seus versículos.',
   'Remove': 'Remover',
 
+  // game names in the header
+  'Type the words': 'Digitar as palavras',
+  'Type the first letters': 'Digitar as primeiras letras',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

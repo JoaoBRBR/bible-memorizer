@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import GameBadge from '../components/GameBadge'
 import Tip from '../components/Tip'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
@@ -72,6 +73,7 @@ export default function LettersGame() {
         <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">
           <div className="h-full rounded-full bg-green transition-all" style={{ width: `${pct}%` }} />
         </div>
+        <GameBadge emoji="🔤" name={t('First letters · tap to peek')} />
       </div>
 
       <div>
@@ -111,7 +113,7 @@ export default function LettersGame() {
 
       {done && <p className="text-sm text-muted"><span className="rounded bg-gold/30 px-1">{t('gold')}</span> {t('= words you peeked at')}</p>}
 
-      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${done ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : 'border-line bg-surface'}`}>
+      <div className={`fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${done ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : 'border-line bg-surface'}`}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           {!done ? (
             <>

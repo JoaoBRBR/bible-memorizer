@@ -15,6 +15,7 @@ import {
   DECOY_COUNTS, ORDER_MAX, orderGapCount, orderLevelLabel, pickDecoys, pickVerseGaps, runScore, shuffleUnsolved, verseScore,
 } from '../lib/order'
 import { normalize } from '../lib/typing'
+import { keepVisible } from '../lib/viewport'
 
 const PASS = 0.85
 const spring = { type: 'spring', stiffness: 520, damping: 38 } as const
@@ -148,7 +149,7 @@ function Run({ memory, chunk, level, coached, marks, trackMarks, onFinish, onAga
   const chipById = new Map(round.chips.map((c) => [c.id, c]))
   const words = verses[vi]?.words ?? []
 
-  useEffect(() => { cardRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, [vi])
+  useEffect(() => { keepVisible(cardRef.current, 260) }, [vi])
 
   const gapIdx = round.gapIdx
   const focus = markedIndices(marks.get(verses[vi]?.seg.id ?? ''))
@@ -323,7 +324,7 @@ function Run({ memory, chunk, level, coached, marks, trackMarks, onFinish, onAga
         })}
       </div>
 
-      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
+      <div className={`fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
         finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad')
         : round.status === 'correct' ? 'border-green-soft bg-green-soft'
         : round.status === 'wrong' ? 'border-red/20 bar-bad'

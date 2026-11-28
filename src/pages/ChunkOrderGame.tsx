@@ -129,7 +129,7 @@ function Play({ memory, onAgain, t }: { memory: Memory; onAgain: () => void; t: 
         </div>
       )}
 
-      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
+      <div className={`fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
         finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : full && !solved ? 'border-red/20 bar-bad' : 'border-line bg-surface'}`}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           {finished ? (

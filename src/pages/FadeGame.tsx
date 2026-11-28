@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
+import GameBadge from '../components/GameBadge'
 import Tip from '../components/Tip'
 import { useT } from '../lib/i18n'
 import {
@@ -13,6 +14,8 @@ import {
 import { wordsPerMinute } from '../lib/typing'
 import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
 import { markedIndices, useMarks } from '../lib/marks'
+import { answerInputProps } from '../lib/inputProps'
+import { keepVisible } from '../lib/viewport'
 import type { SegmentScore } from '../lib/segments'
 import { useSettings } from '../store'
 
@@ -79,7 +82,7 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
     <div className="flex flex-col gap-4 pb-44">
       <div className="flex items-center gap-3">
         <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
-        {coached ? <div className="flex-1" /> : (
+        {coached ? <GameBadge emoji={variant === 'type' ? '⌨️' : '✍️'} name={variant === 'type' ? t('Type the words') : t('Type the first letters')} /> : (
         <div className="flex flex-1 rounded-xl border-2 border-line p-0.5 text-center text-sm">
           {(['type', 'letters'] as const).map((v) => (
             <button
@@ -177,9 +180,9 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
   })()
 
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    keepVisible(activeRef.current)
   }, [pos])
-  useEffect(() => { if (!finished) inputRef.current?.focus() }, [finished])
+  useEffect(() => { if (!finished) inputRef.current?.focus({ preventScroll: true }) }, [finished])
   useEffect(() => () => window.clearTimeout(shakeTimer.current), [])
 
   const key = (v: number, w: number) => `${v}:${w}`
@@ -245,7 +248,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
     if (!pos) return
     if (startedAt.current === null) startedAt.current = Date.now()
     settle({ revealed: true })
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   const progressPct = total ? Math.round((Math.min(doneCount, total) / total) * 100) : 0
@@ -309,7 +312,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
 
       {finished && <p className="text-sm text-muted"><span className="rounded bg-gold/30 px-1">{t('gold')}</span> {t('= words you had to be shown')}</p>}
 
-      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
+      <div className={`fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
         finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : 'border-line bg-surface'}`}>
         <div className="mx-auto flex max-w-2xl items-center gap-3">
           {!finished ? (
@@ -320,7 +323,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
                 onChange={(e) => onChange(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && variant === 'type') apply(judgeWord(current, value, true), value, true) }}
                 autoFocus
-                autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false}
+                {...answerInputProps}
                 enterKeyHint="go"
                 placeholder={variant === 'type' ? t('Type the word…') : t('Type the first letter…')}
                 aria-label={t('Your answer')}

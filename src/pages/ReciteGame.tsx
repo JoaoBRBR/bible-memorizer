@@ -142,7 +142,7 @@ function Recite({ memory, chunk, marks }: { memory: Memory; chunk: Chunk; marks:
 
       {phase === 'rated' && <p className="text-sm text-muted"><span className="rounded bg-gold/30 px-1">{t('gold')}</span> {t('= words you marked as missed')}</p>}
 
-      <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
+      <div className={`fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
         phase === 'rated' ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : 'border-line bg-surface'}`}>
         <div className="mx-auto flex max-w-2xl flex-col gap-3">
           {phase === 'cue' && <button className="btn w-full !py-3.5 !text-lg" onClick={() => setPhase('reveal')}>👁 {t('Show the text')}</button>}

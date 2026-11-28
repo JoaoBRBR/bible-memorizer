@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import GameBadge from '../components/GameBadge'
+import WordSlot from '../components/WordSlot'
 import Tip from '../components/Tip'
 import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
@@ -104,13 +105,12 @@ export default function LettersGame() {
               const emoji = emojiAt(seg, wordTokens(seg.text)[wi]?.index ?? null)
               const showEmoji = emoji && (shown ? emojiForVisibleWord(emojiMode) : emojiForHiddenWord(emojiMode, false, false))
               return (
-                <span key={wi} className="relative mr-1.5 inline-block">
-                {showEmoji && <span className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 text-base leading-none" aria-hidden>{emoji}</span>}
+                <WordSlot key={wi} emoji={showEmoji ? emoji : null}>
                 <button
                   onClick={() => peek(key)}
                   disabled={done}
                   aria-label={shown ? w : t('Reveal word')}
-                  className={`inline-block rounded-lg px-1.5 py-0.5 align-baseline ${
+                  className={`inline-block rounded-lg px-1.5 py-0.5 ${
                     shown
                       ? wasPeeked ? 'bg-gold/30' : done ? '' : 'bg-green-soft'
                       : 'min-w-8 border-2 border-line bg-snow text-center text-blue shadow-[0_2px_0_var(--color-line)] active:translate-y-0.5 active:shadow-none'
@@ -118,7 +118,7 @@ export default function LettersGame() {
                 >
                   {shown ? w : initialOf(w)}
                 </button>
-                </span>
+                </WordSlot>
               )
             })}
           </div>

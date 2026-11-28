@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import Tip from '../components/Tip'
+import WordSlot from '../components/WordSlot'
 import { db, type Chunk, type Memory } from '../lib/db'
 import { EndSound, playSound } from '../lib/sound'
 import { chunkOf } from '../lib/scope'
@@ -118,7 +119,7 @@ function Blur({ memory, chunk, focusOf, onAgain }: { memory: Memory; chunk: Chun
             <span>{memory.bookName} {seg.chapter}:{seg.verse} · {t('Verse {a} of {b}', { a: vi + 1, b: total })}</span>
             {phase !== 'read' && <span className="font-black text-blue">{t('Round {a} of {b}', { a: step + 1, b: plan.length })}</span>}
           </div>
-          <p className="pt-3 text-xl font-bold leading-10">
+          <p className="text-xl font-bold leading-10">
             {tokens.map((w, i) => {
               const idx = isScorable(w) ? n++ : -1
               const hide = idx >= 0 && blurred.has(idx)
@@ -126,10 +127,9 @@ function Blur({ memory, chunk, focusOf, onAgain }: { memory: Memory; chunk: Chun
               // A blurred word keeps its emoji as a cue, except in the last round when everything is blurred.
               const showEmoji = emoji && (hide ? emojiForHiddenWord(emojiMode, step === plan.length - 1, false) : emojiForVisibleWord(emojiMode))
               return (
-                <span key={i} className="relative mr-1.5 inline-block">
-                  {showEmoji && <span className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 text-base leading-none" aria-hidden>{emoji}</span>}
+                <WordSlot key={i} emoji={showEmoji ? emoji : null}>
                   <span className={hide ? 'select-none rounded-md bg-line text-transparent blur-[7px]' : ''} aria-hidden={hide}>{w}</span>
-                </span>
+                </WordSlot>
               )
             })}
           </p>

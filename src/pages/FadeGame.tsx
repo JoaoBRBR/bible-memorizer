@@ -8,6 +8,7 @@ import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
 import GameBadge from '../components/GameBadge'
+import WordSlot from '../components/WordSlot'
 import Tip from '../components/Tip'
 import { useT } from '../lib/i18n'
 import {
@@ -298,8 +299,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
                 const label = hideAll ? ' ' : maskWord(w, missed ? Math.min(level + 2, MAX_LEVEL) : level, `${chunk.id}:${vi}:${wi}`)
                 const cue = emoji && emojiForHiddenWord(emojiMode, level >= 4, false) ? emoji : undefined
                 return (
-                  <span key={wi} className="relative mr-1.5 inline-block">
-                  {cue && <span className="pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2 text-base leading-none" aria-hidden>{cue}</span>}
+                  <WordSlot key={wi} emoji={cue}>
                   <button
                     ref={isCurrent ? (el) => { activeRef.current = el } : undefined}
                     onClick={isCurrent ? reveal : undefined}
@@ -316,7 +316,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
                   >
                     {label}
                   </button>
-                  </span>
+                  </WordSlot>
                 )
               })}
             </div>

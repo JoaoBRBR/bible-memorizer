@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { CLEAR_STAGE } from './coach'
 import { db, type Memory } from './db'
-import { loadChunkInfos, loadPlan, planFor, recordPlay } from './learning'
+import { finishRun, loadChunkInfos, loadPlan, planFor, recordPlay } from './learning'
 
 const seg = (id: string, verse: number) => ({ id, kind: 'bible' as const, bookId: 'MAT', chapter: 5, verse, text: `verse ${verse}`, original: `verse ${verse}` })
 const memory: Memory = {
@@ -21,7 +21,7 @@ const play = (chunkId: string, segIds: string[], score: number, coachStage: numb
   )
 
 beforeEach(async () => {
-  await Promise.all([db.memories.clear(), db.cards.clear(), db.coach.clear()])
+  await Promise.all([db.memories.clear(), db.cards.clear(), db.coach.clear(), db.attempts.clear()])
   await db.memories.add(memory)
 })
 
@@ -92,6 +92,25 @@ describe('learning flow', () => {
     expect(stage).toBe(0)
     expect(urls).toEqual(['/memory/m1/order/c1', '/memory/m1/letters/c1', '/memory/m1/fade/c1/letters'])
     expect((await db.coach.get('c1'))?.plays).toBe(3)
+  })
+
+  it('never starts verse order on a one-verse chunk, but does on a bigger one', async () => {
+    const [big, small] = await loadChunkInfos('m1')
+    const at = (info: typeof big) => ({ ...info, stage: 1, plays: 3, retention: null })
+    expect(planFor(at(small)).variant.game).not.toBe('versorder')
+    expect(planFor(at(big)).variant.game).toBe('versorder')
+    expect(planFor(at(big)).url).toBe('/memory/m1/verses/c1?coach=1&stage=1&level=0')
+  })
+
+  it('a finished run records an attempt and schedules the verses', async () => {
+    const out = await finishRun({
+      memoryId: 'm1', chunkId: 'c1', game: 'cards', level: 0, segments: [{ segId: 's1', score: 1 }, { segId: 's2', score: 0.7 }],
+      score: 0.85, durationMs: 1000, hinted: true, weak: ['s2'], coached: { stage: 0 },
+    })
+    expect(out).toEqual({ stage: 1, change: 'up' })
+    expect(await db.cards.count()).toBe(2)
+    const [a] = await db.attempts.toArray()
+    expect(a).toMatchObject({ game: 'cards', chunkId: 'c1', weakSegments: ['s2'] })
   })
 
   it('free play schedules verses but does not touch the coach ladder', async () => {

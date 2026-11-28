@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { advanceStage, CLEAR_STAGE, isCleared, pickTarget, stageToPlay, stageUrl, tierOf, variantFor, type Candidate, type GameKind, type Reason, type Variant } from './coach'
 import { countToday, justReachedGoal } from './daily'
-import { db, type CardRecord, type CoachState, type Memory } from './db'
+import { db, type Attempt, type CardRecord, type CoachState, type Memory } from './db'
 import { identityT, type TFn } from './lang'
 import type { SegmentScore } from './segments'
 import { useSettings } from '../store'
@@ -106,8 +106,13 @@ export interface Plan { url: string; info: ChunkInfo; reason: Reason; stageLabel
 /** The coach's game for one specific chunk (what happens when you tap it on the path). */
 export function planFor(info: ChunkInfo, reason: Reason = info.learned ? 'practice' : 'new'): Plan {
   const stage = stageToPlay(info.stage, info.retention)
-  return { url: stageUrl(info.memoryId, info.chunkId, stage, info.plays), info, reason, stageLabelIndex: stage, variant: variantFor(stage, info.plays) }
+  // Some games make no sense for a chunk (ordering verses needs at least two): rotate past them.
+  let plays = info.plays
+  for (let i = 0; i < 4 && !fits(variantFor(stage, plays), info); i++) plays++
+  return { url: stageUrl(info.memoryId, info.chunkId, stage, plays), info, reason, stageLabelIndex: stage, variant: variantFor(stage, plays) }
 }
+
+const fits = (v: Variant, info: Pick<ChunkInfo, 'segmentCount'>) => v.game !== 'versorder' || info.segmentCount >= 2
 
 /** The best thing to do next, in one memory or (without `memoryId`) across everything. */
 export function planNext(infos: ChunkInfo[], now = new Date()): Plan | null {
@@ -126,6 +131,26 @@ export function describePlan(plan: Plan | null, dueChunks: number, t: TFn = iden
   if (plan.reason === 'due') return dueChunks > 1 ? t('{n} chunks to review', { n: dueChunks }) : t('1 chunk to review')
   if (plan.reason === 'new') return t('Learn: {title}', { title: plan.info.title })
   return t('Nothing due. Strengthen the weakest part')
+}
+
+/** Everything a finished game records: the attempt (for streak and goal) and the verse schedule. */
+export async function finishRun(a: {
+  memoryId: string
+  chunkId: string
+  game: GameKind
+  level: number
+  segments: SegmentScore[]
+  score: number
+  durationMs: number
+  hinted: boolean
+  weak?: string[]
+  coached: { stage: number } | null
+}): Promise<{ stage: number; change: 'up' | 'down' | 'same' } | null> {
+  await db.attempts.add({
+    id: crypto.randomUUID(), memoryId: a.memoryId, chunkId: a.chunkId, game: a.game as Attempt['game'], accuracy: a.score, wpm: 0,
+    durationMs: a.durationMs, hinted: a.hinted, weakSegments: a.weak, at: Date.now(),
+  })
+  return recordPlay({ memoryId: a.memoryId, chunkId: a.chunkId, game: a.game, level: a.level, segments: a.segments, score: a.score }, a.coached)
 }
 
 /**

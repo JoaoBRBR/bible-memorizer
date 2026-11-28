@@ -27,10 +27,11 @@ describe('bands', () => {
     }
   })
   it('rotates through the variants so a chunk is not practised the same way twice in a row', () => {
-    const seen = [0, 1, 2, 3].map((plays) => variantFor(1, plays).game)
+    const n = BANDS[1].length
+    const seen = Array.from({ length: n + 1 }, (_, plays) => variantFor(1, plays).game)
     expect(seen[0]).not.toBe(seen[1])
     expect(seen[1]).not.toBe(seen[2])
-    expect(seen[3]).toBe(seen[0]) // wraps around
+    expect(seen[n]).toBe(seen[0]) // wraps around
   })
 })
 

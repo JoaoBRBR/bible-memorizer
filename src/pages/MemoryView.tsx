@@ -198,6 +198,9 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
                         <Link to={`/memory/${memory.id}/letters/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔤 {t('First letters')}</Link>
                         <Link to={`/memory/${memory.id}/type/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">⌨ {t('Type it')}</Link>
                         <Link to={`/memory/${memory.id}/recite/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🗣️ {t('Recite')}</Link>
+                        <Link to={`/memory/${memory.id}/cards/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🃏 {t('Card by card')}</Link>
+                        <Link to={`/memory/${memory.id}/blur/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🌫️ {t('Blur')}</Link>
+                        {c.segments.length > 1 && <Link to={`/memory/${memory.id}/verses/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">↕️ {t('Verse order')}</Link>}
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-green-dark">
                         {info && <span title={t('How well this chunk is memorized')}>🧠 {Math.round(info.mastery * 100)}%</span>}

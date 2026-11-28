@@ -90,3 +90,16 @@ describe('backup', () => {
     expect(backupFileName(new Date(2026, 10, 27))).toBe('memorizer-backup-2026-11-27.json')
   })
 })
+
+describe('old translation names', () => {
+  it('drops the "(test only)" label, in saves and in imported backups', async () => {
+    const { cleanTranslationName } = await import('./names')
+    expect(cleanTranslationName('Almeida Revista e Corrigida (test only)')).toBe('Almeida Revista e Corrigida')
+    expect(cleanTranslationName('Bíblia Livre')).toBe('Bíblia Livre')
+
+    await clear()
+    const old = { ...memory('a'), translationName: 'Nova Versão Internacional (test only)' }
+    await importBackup({ app: 'memorizer', version: 1, exportedAt: 0, memories: [old], attempts: [], progress: [], cards: [], coach: [] })
+    expect((await db.memories.get('a'))?.translationName).toBe('Nova Versão Internacional')
+  })
+})

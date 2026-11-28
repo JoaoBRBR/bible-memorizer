@@ -1,3 +1,4 @@
+import { cleanTranslationName } from './names'
 import { db, type Attempt, type CardRecord, type ChunkProgress, type CoachState, type ExamResult, type MarkRecord, type Memory } from './db'
 
 export const BACKUP_APP = 'memorizer'
@@ -68,7 +69,7 @@ function reviveCards(cards: CardRecord[]): CardRecord[] {
 
 /** Replace everything on this device with the backup. All or nothing. */
 export async function importBackup(backup: Backup): Promise<void> {
-  backup = { ...backup, cards: reviveCards(backup.cards), marks: backup.marks ?? [], exams: backup.exams ?? [] }
+  backup = { ...backup, memories: backup.memories.map((m) => ({ ...m, translationName: cleanTranslationName(m.translationName) })), cards: reviveCards(backup.cards), marks: backup.marks ?? [], exams: backup.exams ?? [] }
   await db.transaction('rw', TABLES.map((t) => db[t]), async () => {
     for (const t of TABLES) {
       await db[t].clear()

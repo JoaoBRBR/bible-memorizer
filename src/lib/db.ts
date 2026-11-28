@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { Card } from 'ts-fsrs'
+import { cleanTranslationName } from './names'
 
 export interface Segment {
   id: string
@@ -137,6 +138,10 @@ class MemorizerDB extends Dexie {
       cards: 'id, memoryId, chunkId, due', coach: 'id, memoryId', marks: 'id, memoryId', userBibles: 'id',
       exams: 'id, memoryId, at',
     })
+    // Memories saved earlier remember the translation's old display name.
+    this.version(8).stores({}).upgrade((tx) =>
+      tx.table('memories').toCollection().modify((m: Memory) => { m.translationName = cleanTranslationName(m.translationName) }),
+    )
   }
 }
 export const db = new MemorizerDB()

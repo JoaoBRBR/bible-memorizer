@@ -9,6 +9,7 @@ import { editSegmentIn, isEdited, revertSegmentIn } from '../lib/edit'
 import { LEVELS } from '../lib/fade'
 import { useT } from '../lib/i18n'
 import { useChunkInfos } from '../lib/learning'
+import { scorableWords } from '../lib/marks'
 import { commitChunks, joinWithPrevious, rangeLabel, setChunkMeta, splitChunk, versesToReset } from '../lib/organize'
 import { useSettings } from '../store'
 import MemoryPath from './MemoryPath'
@@ -42,13 +43,14 @@ export default function MemoryView() {
   )
 
   const total = memory.chunks.reduce((n, c) => n + c.segments.length, 0)
+  const words = memory.chunks.reduce((n, c) => n + c.segments.reduce((m, s) => m + scorableWords(s.text).length, 0), 0)
 
   return (
     <div className="flex flex-col gap-5 pb-10">
       <Link to="/memories" className="text-blue">← {t('My memories')}</Link>
       <div>
         <h1 className="text-2xl font-black">{memory.title}{exams && examStatus(exams).state === 'passed' && <span className="ml-2" title={t('Final test passed')}>👑</span>}</h1>
-        <p className="text-sm text-muted">{memory.translationName} · {t(memory.chunks.length === 1 ? '{n} chunk' : '{n} chunks', { n: memory.chunks.length })} · {t(total === 1 ? '{n} verse' : '{n} verses', { n: total })}</p>
+        <p className="text-sm text-muted">{memory.translationName} · {t(memory.chunks.length === 1 ? '{n} chunk' : '{n} chunks', { n: memory.chunks.length })} · {t(total === 1 ? '{n} verse' : '{n} verses', { n: total })} · {t('{n} words', { n: words })}</p>
       </div>
 
       <div className="flex rounded-xl border-2 border-line p-0.5 text-center text-sm" role="tablist">

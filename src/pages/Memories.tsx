@@ -19,7 +19,8 @@ export default function Memories() {
         <div className="text-7xl">📖</div>
         <h1 className="text-3xl font-black">Memorizer</h1>
         <p className="max-w-sm text-muted">{t('Hide the Word in your heart. Pick verses, play, and review a little every day.')}</p>
-        <Link to="/bible" className="btn">{t('Start a memory')}</Link>
+        <Link to="/ideas" className="btn">✨ {t('Ideas to start with')}</Link>
+        <Link to="/bible" className="btn btn-blue">{t('Choose myself')}</Link>
       </div>
     )
   }
@@ -64,6 +65,7 @@ export default function Memories() {
           </Link>
         )
       })}
+      <Link to="/ideas" className="self-center text-sm text-muted underline">✨ {t('Looking for ideas? See suggestions')}</Link>
     </div>
   )
 }

@@ -18,6 +18,8 @@ export interface Segment {
 export interface Chunk { id: string; title: string; icon?: string; segments: Segment[] }
 export interface Memory {
   id: string
+  /** Set when the memory came from the ideas list. */
+  suggestionId?: string
   title: string
   translationId: string
   translationName: string

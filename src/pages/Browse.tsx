@@ -68,7 +68,12 @@ function Books({ t }: { t: Translation }) {
   )
   const ot = t.books.filter((b) => isOldTestament(t, b.id))
   const nt = t.books.filter((b) => !isOldTestament(t, b.id))
-  return <div className="flex flex-col gap-6">{section(tt('Old Testament'), ot)}{section(tt('New Testament'), nt)}</div>
+  return (
+    <div className="flex flex-col gap-6">
+      <Link to="/ideas" className="self-start text-sm text-muted underline">✨ {tt('Not sure what to memorize? See ideas')}</Link>
+      {section(tt('Old Testament'), ot)}{section(tt('New Testament'), nt)}
+    </div>
+  )
 }
 
 /** Selection for the current book, or [] if the stored selection belongs elsewhere. */

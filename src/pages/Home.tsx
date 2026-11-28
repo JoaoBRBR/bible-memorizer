@@ -68,7 +68,8 @@ export default function Home() {
       ) : (
         <div className="flex flex-col items-center gap-3 text-center">
           <p className="max-w-sm text-muted">{t('Hide the Word in your heart. Pick verses, play, and review a little every day.')}</p>
-          <Link to="/bible" className="btn w-full !py-5 !text-xl">＋ {t('Add your first memory')}</Link>
+          <Link to="/ideas" className="btn w-full !py-5 !text-xl">✨ {t('Ideas to start with')}</Link>
+          <Link to="/bible" className="btn btn-blue w-full !py-4 !text-lg">＋ {t('Choose myself')}</Link>
         </div>
       )}
 

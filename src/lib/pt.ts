@@ -27,9 +27,7 @@ export const PT: Record<string, string> = {
   // home and memories list
   'Play': 'Jogar',
   'My memories': 'Minhas memórias',
-  'Add your first memory': 'Adicione sua primeira memória',
   'Hide the Word in your heart. Pick verses, play, and review a little every day.': 'Guarde a Palavra no coração. Escolha versículos, jogue e revise um pouco todo dia.',
-  'Start a memory': 'Começar uma memória',
   'Time to review': 'Hora de revisar',
   'Ready to learn': 'Pronto para aprender',
   'All caught up': 'Tudo em dia',
@@ -283,6 +281,23 @@ export const PT: Record<string, string> = {
   'Sound effects': 'Efeitos sonoros',
   'On': 'Ligado',
   'Off': 'Desligado',
+
+  // ideas
+  'Ideas to start with': 'Ideias para começar',
+  'Choose myself': 'Escolher eu mesmo',
+  'Looking for ideas? See suggestions': 'Procurando ideias? Veja sugestões',
+  'Not sure what to memorize? See ideas': 'Não sabe o que memorizar? Veja ideias',
+  'Passages worth knowing by heart, already split into chunks with names and emojis. Pick one, take a look, and add it.': 'Passagens que valem a pena saber de cor, já divididas em trechos com nomes e emojis. Escolha uma, dê uma olhada e adicione.',
+  'Short and easy': 'Curtas e fáceis',
+  'A few verses': 'Alguns versículos',
+  'Long and harder': 'Longas e mais difíceis',
+  'Longer passages take weeks of daily practice. If you are new, start with a short one.': 'Passagens longas levam semanas de prática diária. Se você está começando, comece por uma curta.',
+  'Added': 'Adicionado',
+  'This translation does not have this passage.': 'Esta tradução não tem esta passagem.',
+  'It comes as {n} chunk:': 'Vem em {n} trecho:',
+  'It comes as {n} chunks:': 'Vem em {n} trechos:',
+  'Already added: open it': 'Já adicionado: abrir',
+  'Add to my memories': 'Adicionar às minhas memórias',
 
   // counts
   '{n} chunk': '{n} trecho',

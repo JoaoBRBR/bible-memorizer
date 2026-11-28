@@ -15,6 +15,7 @@ const DYNAMIC_KEYS = [
   ...BANDS.flat().map((v) => v.label), // coach game names on the map
   ...Array.from({ length: ORDER_MAX + 1 }, (_, l) => orderLevelLabel(l)), // word-order levels
   levelLabel(5), '{n}% hidden', // practice levels
+  'Short and easy', 'A few verses', 'Long and harder', // ideas sections
 ]
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',')

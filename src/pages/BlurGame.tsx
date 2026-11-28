@@ -13,6 +13,8 @@ import { isScorable } from '../lib/fade'
 import { pickVerseGaps, runScore } from '../lib/order'
 import { restrictChunk, weakIds } from '../lib/retry'
 import { blurPlan, blurScore } from '../lib/verseGames'
+import { emojiForHiddenWord, emojiForVisibleWord } from '../lib/emojiCue'
+import { useSettings } from '../store'
 
 const PASS = 0.85
 
@@ -40,6 +42,7 @@ function Blur({ memory, chunk, focusOf, onAgain }: { memory: Memory; chunk: Chun
   const { coached: coachedParam, retry, stage } = useCoachParams()
   const coached = coachedParam || retry
   const goNext = useContinue(memory.id)
+  const emojiMode = useSettings((s) => s.emojiMode)
   const startedAt = useRef(Date.now())
 
   const [vi, setVi] = useState(0)
@@ -112,12 +115,18 @@ function Blur({ memory, chunk, focusOf, onAgain }: { memory: Memory; chunk: Chun
             <span>{memory.bookName} {seg.chapter}:{seg.verse} · {t('Verse {a} of {b}', { a: vi + 1, b: total })}</span>
             {phase !== 'read' && <span className="font-black text-blue">{t('Round {a} of {b}', { a: step + 1, b: plan.length })}</span>}
           </div>
-          <p className="text-xl font-bold leading-10">
+          <p className="pt-3 text-xl font-bold leading-10">
             {tokens.map((w, i) => {
               const idx = isScorable(w) ? n++ : -1
               const hide = idx >= 0 && blurred.has(idx)
+              const emoji = idx >= 0 ? seg.emojis?.[idx] : undefined
+              // A blurred word keeps its emoji as a cue, except in the last round when everything is blurred.
+              const showEmoji = emoji && (hide ? emojiForHiddenWord(emojiMode, step === plan.length - 1, false) : emojiForVisibleWord(emojiMode))
               return (
-                <span key={i} className={`mr-1.5 inline-block ${hide ? 'select-none rounded-md bg-line text-transparent blur-[7px]' : ''}`} aria-hidden={hide}>{w}</span>
+                <span key={i} className="relative mr-1.5 inline-block">
+                  {showEmoji && <span className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 text-base leading-none" aria-hidden>{emoji}</span>}
+                  <span className={hide ? 'select-none rounded-md bg-line text-transparent blur-[7px]' : ''} aria-hidden={hide}>{w}</span>
+                </span>
               )
             })}
           </p>

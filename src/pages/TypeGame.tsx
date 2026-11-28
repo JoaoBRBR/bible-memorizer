@@ -8,6 +8,8 @@ import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
 import Tip from '../components/Tip'
 import { answerInputProps } from '../lib/inputProps'
+import { emojiForVisibleWord } from '../lib/emojiCue'
+import { useSettings } from '../store'
 import { useT } from '../lib/i18n'
 import { initials, scoreTyping, wordsPerMinute, type Op, type TypingResult } from '../lib/typing'
 import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
@@ -54,6 +56,7 @@ export default function TypeGame() {
   const { coached: coachedParam, retry: isRetry, only, stage } = useCoachParams()
   const coached = coachedParam || isRetry
   const goNext = useContinue(id)
+  const emojiMode = useSettings((s) => s.emojiMode)
   const startedAt = useRef<number | null>(null)
 
   if (memory === undefined) return <p className="text-muted">{t('Loading…')}</p>
@@ -64,6 +67,8 @@ export default function TypeGame() {
   )
 
   const expected = chunk.segments.map((s) => s.text).join(' ')
+  // The emojis you put on words, in reading order: a gentle reminder of what is in there.
+  const hintEmojis = chunk.segments.flatMap((s) => Object.entries(s.emojis ?? {}).sort((a, b) => Number(a[0]) - Number(b[0])).map(([, e]) => e))
 
   const onChange = (value: string) => {
     if (startedAt.current === null && value) startedAt.current = Date.now()
@@ -111,7 +116,12 @@ export default function TypeGame() {
 
       {!result && (
         <>
-          {hint && <p className="card bg-blue-soft p-3 leading-7 tracking-wide text-blue">{initials(expected)}</p>}
+          {hint && (
+            <div className="card bg-blue-soft p-3 leading-7 tracking-wide text-blue">
+              <p>{initials(expected)}</p>
+              {emojiForVisibleWord(emojiMode) && hintEmojis.length > 0 && <p className="mt-1 text-xl" aria-label={t('Your emojis')}>{hintEmojis.join(' ')}</p>}
+            </div>
+          )}
           <textarea
             value={typed}
             onChange={(e) => onChange(e.target.value)}

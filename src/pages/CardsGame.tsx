@@ -11,6 +11,9 @@ import { useT } from '../lib/i18n'
 import { finishRun, useCoachParams, useContinue } from '../lib/learning'
 import { restrictChunk, weakIds } from '../lib/retry'
 import { cardScore } from '../lib/verseGames'
+import VerseWords from '../components/VerseWords'
+import { emojiForVisibleWord, withEmojis } from '../lib/emojiCue'
+import { useSettings } from '../store'
 
 const PASS = 0.85
 
@@ -36,6 +39,7 @@ function Cards({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAga
   const { coached: coachedParam, retry, stage } = useCoachParams()
   const coached = coachedParam || retry
   const goNext = useContinue(memory.id)
+  const emojiMode = useSettings((s) => s.emojiMode)
   const startedAt = useRef(Date.now())
 
   const [vi, setVi] = useState(0)
@@ -108,7 +112,7 @@ function Cards({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAga
             {phase === 'cue' ? (
               <p className="text-muted">{t('Say it out loud.')}</p>
             ) : (
-              <p className="text-xl font-bold leading-8">{seg.text}</p>
+              <p className="text-xl font-bold leading-10"><VerseWords seg={withEmojis(seg, emojiForVisibleWord(emojiMode))} /></p>
             )}
           </motion.div>
         </AnimatePresence>

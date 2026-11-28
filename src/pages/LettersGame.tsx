@@ -11,6 +11,9 @@ import { chunkOf } from '../lib/scope'
 import { useT } from '../lib/i18n'
 import { lettersScore } from '../lib/letters'
 import { initialOf } from '../lib/typing'
+import { emojiForHiddenWord, emojiForVisibleWord } from '../lib/emojiCue'
+import { emojiAt, wordTokens } from '../lib/wordEmoji'
+import { useSettings } from '../store'
 import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
 
 const PASS = 0.9
@@ -25,6 +28,7 @@ export default function LettersGame() {
   const { coached: coachedParam, retry: isRetry, only, stage } = useCoachParams()
   const coached = coachedParam || isRetry
   const goNext = useContinue(id)
+  const emojiMode = useSettings((s) => s.emojiMode)
   const startedAt = useRef(Date.now())
 
   if (memory === undefined) return <p className="text-muted">{t('Loading…')}</p>
@@ -95,13 +99,16 @@ export default function LettersGame() {
               const key = `${seg.id}:${wi}`
               const shown = done || peeked.has(key)
               const wasPeeked = peeked.has(key)
+              const emoji = emojiAt(seg, wordTokens(seg.text)[wi]?.index ?? null)
+              const showEmoji = emoji && (shown ? emojiForVisibleWord(emojiMode) : emojiForHiddenWord(emojiMode, false, false))
               return (
+                <span key={wi} className="relative mr-1.5 inline-block">
+                {showEmoji && <span className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 text-base leading-none" aria-hidden>{emoji}</span>}
                 <button
-                  key={wi}
                   onClick={() => peek(key)}
                   disabled={done}
                   aria-label={shown ? w : t('Reveal word')}
-                  className={`mr-1.5 inline-block rounded-lg px-1.5 py-0.5 align-baseline ${
+                  className={`inline-block rounded-lg px-1.5 py-0.5 align-baseline ${
                     shown
                       ? wasPeeked ? 'bg-gold/30' : done ? '' : 'bg-green-soft'
                       : 'min-w-8 border-2 border-line bg-snow text-center text-blue shadow-[0_2px_0_var(--color-line)] active:translate-y-0.5 active:shadow-none'
@@ -109,6 +116,7 @@ export default function LettersGame() {
                 >
                   {shown ? w : initialOf(w)}
                 </button>
+                </span>
               )
             })}
           </div>

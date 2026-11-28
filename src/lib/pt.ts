@@ -270,6 +270,15 @@ export const PT: Record<string, string> = {
   'Emoji for “{word}”': 'Emoji para “{word}”',
   'Remove emoji': 'Remover emoji',
 
+  // emojis in games
+  'Emojis in games': 'Emojis nos jogos',
+  'As a cue': 'Como pista',
+  'Only as a hint': 'Só como dica',
+  'Never': 'Nunca',
+  'The emojis you put on words. As a cue they show while you learn and hide at the hardest levels until you ask for help.': 'Os emojis que você pôs nas palavras. Como pista, aparecem enquanto você aprende e somem nos níveis mais difíceis até você pedir ajuda.',
+
+  'Your emojis': 'Seus emojis',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

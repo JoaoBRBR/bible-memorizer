@@ -1,6 +1,12 @@
 import type { Segment } from '../lib/db'
 import { emojiAt, wordTokens } from '../lib/wordEmoji'
 
+/** A word with its emoji small above it, or just the word. */
+export function WordWithEmoji({ word, emoji, small = false }: { word: string; emoji?: string; small?: boolean }) {
+  if (!emoji) return <>{word}</>
+  return <ruby>{word}<rp>(</rp><rt className={`${small ? 'text-[0.6em]' : 'text-[0.72em]'} leading-none`}>{emoji}</rt><rp>)</rp></ruby>
+}
+
 /**
  * A verse's words, each with its emoji (if any) small above it. With `onWord`, every word becomes a
  * button (used when choosing emojis); without it the verse is just text.

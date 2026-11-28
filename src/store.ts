@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { DEFAULT_GOAL } from './lib/daily'
+import type { EmojiMode } from './lib/emojiCue'
 import type { Variant } from './lib/fade'
 import { detectLang, type Lang } from './lib/lang'
 import type { Theme } from './lib/theme'
@@ -20,6 +21,9 @@ interface SettingsState {
   /** Games per day before the coach pauses to say "goal reached". */
   dailyGoal: number
   setDailyGoal: (n: number) => void
+  /** How emojis on words show up in games. */
+  emojiMode: EmojiMode
+  setEmojiMode: (m: EmojiMode) => void
   /** How many times each game's instructions have been shown (they hide after a few views). */
   tipViews: Record<string, number>
   bumpTip: (id: string) => void
@@ -40,6 +44,8 @@ export const useSettings = create<SettingsState>()(
     setTheme: (theme) => set({ theme }),
     dailyGoal: DEFAULT_GOAL,
     setDailyGoal: (dailyGoal) => set({ dailyGoal }),
+    emojiMode: 'cue',
+    setEmojiMode: (emojiMode) => set({ emojiMode }),
     tipViews: {},
     bumpTip: (id) => set((s) => ({ tipViews: { ...s.tipViews, [id]: (s.tipViews[id] ?? 0) + 1 } })),
     resetTips: () => set({ tipViews: {} }),

@@ -12,6 +12,9 @@ import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
 import { markedIndices, saveMarks, toggleMark, useMarks, type MarkedWord } from '../lib/marks'
 import { RATE_KEYS, RATE_SCORE, RECITE_MAX, cueFor, newlyMarked, reciteLevelLabel, reciteScores, type RateKey } from '../lib/recite'
 import { restrictChunk, weakIds } from '../lib/retry'
+import { WordWithEmoji } from '../components/VerseWords'
+import { emojiForVisibleWord } from '../lib/emojiCue'
+import { useSettings } from '../store'
 
 export default function ReciteGame() {
   const { id = '', chunkId = '' } = useParams()
@@ -34,6 +37,7 @@ function Recite({ memory, chunk, marks }: { memory: Memory; chunk: Chunk; marks:
   const { coached: coachedParam, retry, stage, forcedLevel } = useCoachParams()
   const coached = coachedParam || retry
   const goNext = useContinue(memory.id)
+  const emojiMode = useSettings((s) => s.emojiMode)
   const startedAt = useRef(Date.now())
 
   const [level, setLevel] = useState(forcedLevel ?? 0)
@@ -45,6 +49,7 @@ function Recite({ memory, chunk, marks }: { memory: Memory; chunk: Chunk; marks:
   const [scores, setScores] = useState<{ segId: string; score: number }[]>([])
 
   const verses = chunk.segments.map((seg) => ({ seg, words: seg.text.split(/\s+/).filter(Boolean) }))
+  const emojiOn = (e: string | undefined) => (e && emojiForVisibleWord(emojiMode) ? e : undefined)
   const wordsOf = (segId: string): MarkedWord[] => draft[segId] ?? marks.get(segId)?.words ?? []
   const added = Object.fromEntries(verses.map(({ seg }) => [seg.id, newlyMarked(marks.get(seg.id)?.words ?? [], wordsOf(seg.id))]))
   const unitsAll = verses.reduce((n, v) => n + v.words.length, 0)
@@ -131,11 +136,11 @@ function Recite({ memory, chunk, marks }: { memory: Memory; chunk: Chunk; marks:
                         key={wi} onClick={() => toggle(seg.id, idx)} aria-pressed={isMarked}
                         className={`mr-1.5 inline-block rounded-lg border-2 px-1.5 text-lg ${isMarked ? 'border-gold bg-gold/30 font-black' : 'border-line bg-snow'}`}
                       >
-                        {w}
+                        <WordWithEmoji word={w} emoji={emojiOn(seg.emojis?.[idx])} />
                       </button>
                     )
                   }
-                  return <span key={wi} className={`mr-1.5 inline-block text-lg ${isMarked ? 'rounded-lg bg-gold/30 px-1 font-black' : ''}`}>{w}</span>
+                  return <span key={wi} className={`mr-1.5 inline-block text-lg ${isMarked ? 'rounded-lg bg-gold/30 px-1 font-black' : ''}`}><WordWithEmoji word={w} emoji={emojiOn(idx >= 0 ? seg.emojis?.[idx] : undefined)} /></span>
                 })
               )}
             </div>

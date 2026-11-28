@@ -18,6 +18,8 @@ import {
 } from '../lib/order'
 import { normalize } from '../lib/typing'
 import { keepVisible } from '../lib/viewport'
+import { emojiForHiddenWord, emojiForVisibleWord } from '../lib/emojiCue'
+import { useSettings } from '../store'
 
 const PASS = 0.85
 const spring = { type: 'spring', stiffness: 520, damping: 38 } as const
@@ -154,6 +156,8 @@ function Run({ memory, chunk, level, coached, marks, trackMarks, onFinish, onAga
   useEffect(() => { keepVisible(cardRef.current, 260) }, [vi])
 
   const gapIdx = round.gapIdx
+  const emojiMode = useSettings((s) => s.emojiMode)
+  const emojiHelped = round.hints > 0 || round.shown
   const focus = markedIndices(marks.get(verses[vi]?.seg.id ?? ''))
   const slotOf = (cid: string) => gapIdx.find((wi) => round.filled[wi] === cid)
   const isRight = (wi: number, filled: Record<number, string> = round.filled) => {
@@ -285,15 +289,21 @@ function Run({ memory, chunk, level, coached, marks, trackMarks, onFinish, onAga
               {/* the verse: words already in place, and the gaps to fill */}
               <div className="card flex flex-wrap items-center gap-x-2 gap-y-2 p-3 text-lg font-bold">
                 {words.map((w, wi) => {
-                  if (!gapIdx.includes(wi)) return <span key={wi} className="px-1 py-2">{w}</span>
+                  const emoji = seg.emojis?.[wi]
+                  if (!gapIdx.includes(wi)) {
+                    const e = emoji && emojiForVisibleWord(emojiMode) ? emoji : undefined
+                    return <span key={wi} className="px-1 py-2">{e ? <ruby>{w}<rp>(</rp><rt className="text-[0.7em] leading-none">{e}</rt><rp>)</rp></ruby> : w}</span>
+                  }
                   const cid = round.filled[wi]
                   if (cid === undefined) {
                     return (
                       <span
                         key={wi}
                         aria-label={t('Gap')}
-                        className={`inline-block h-11 min-w-16 rounded-xl border-2 border-dashed ${wi === nextEmpty ? 'border-blue bg-blue-soft' : focus.includes(wi) ? 'border-gold bg-snow' : 'border-line bg-snow'}`}
-                      />
+                        className={`inline-flex h-11 min-w-16 items-center justify-center rounded-xl border-2 border-dashed text-2xl ${wi === nextEmpty ? 'border-blue bg-blue-soft' : focus.includes(wi) ? 'border-gold bg-snow' : 'border-line bg-snow'}`}
+                      >
+                        {emoji && emojiForHiddenWord(emojiMode, level >= 4, emojiHelped) ? emoji : null}
+                      </span>
                     )
                   }
                   const chip = chipById.get(cid)!

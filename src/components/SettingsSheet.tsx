@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import BackupSection from './BackupSection'
 import MyTextsSection from './MyTextsSection'
 import { GOAL_OPTIONS } from '../lib/daily'
+import { EMOJI_MODES } from '../lib/emojiCue'
 import { LANGS } from '../lib/lang'
 import { useT } from '../lib/i18n'
 import type { Theme } from '../lib/theme'
@@ -39,7 +40,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: {
 /** Small settings panel: interface language and theme. */
 export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   const t = useT()
-  const { lang, setLang, theme, setTheme, dailyGoal, setDailyGoal, resetTips } = useSettings()
+  const { lang, setLang, theme, setTheme, dailyGoal, setDailyGoal, resetTips, emojiMode, setEmojiMode } = useSettings()
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 sm:items-center" role="dialog" aria-modal="true" aria-label={t('Settings')}>
       <button className="absolute inset-0 cursor-default" aria-label={t('Close')} onClick={onClose} />
@@ -63,6 +64,14 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
             options={GOAL_OPTIONS.map((n) => ({ id: String(n), text: String(n) }))}
           />
           <p className="text-sm text-muted">{t('Games per day. After that you can still play more if you like.')}</p>
+        </section>
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm uppercase tracking-widest text-muted">{t('Emojis in games')}</h3>
+          <Segmented
+            label={t('Emojis in games')} value={emojiMode} onChange={setEmojiMode}
+            options={EMOJI_MODES.map((m) => ({ id: m, text: m === 'cue' ? t('As a cue') : m === 'hint' ? t('Only as a hint') : t('Never') }))}
+          />
+          <p className="text-sm text-muted">{t('The emojis you put on words. As a cue they show while you learn and hide at the hardest levels until you ask for help.')}</p>
         </section>
         <section className="flex flex-col gap-2">
           <h3 className="text-sm uppercase tracking-widest text-muted">{t('Game tips')}</h3>

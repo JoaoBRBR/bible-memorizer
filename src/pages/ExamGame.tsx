@@ -7,6 +7,9 @@ import { FREE_HINTS, HINT_COST, extraHints, hintPenalty, maskedWord, maxHints, r
 import { answerInputProps } from '../lib/inputProps'
 import { useT } from '../lib/i18n'
 import { useChunkInfos } from '../lib/learning'
+import { WordWithEmoji } from '../components/VerseWords'
+import { emojiForVisibleWord } from '../lib/emojiCue'
+import { emojiAt, wordTokens } from '../lib/wordEmoji'
 import { useSettings } from '../store'
 
 type Step =
@@ -55,6 +58,7 @@ export default function ExamGame() {
 function Exam({ memory, practice = null }: { memory: Memory; practice?: Practice }) {
   const t = useT()
   const startedAt = useRef(Date.now())
+  const emojiMode = useSettings((s) => s.emojiMode)
   const [mode, setMode] = useState<ExamMode>('full')
   const [steps, setSteps] = useState<Step[] | null>(null)
   const [answers, setAnswers] = useState<string[]>([])
@@ -205,13 +209,16 @@ function Exam({ memory, practice = null }: { memory: Memory; practice?: Practice
         const used = hints[i]
         const shown = revealedAfter(tokens, hintSeed, used)
         const left = Math.max(0, FREE_HINTS - used)
+        // Your own emojis join the third free hint: they show above the blanks they belong to.
+        const toks = wordTokens(step.expected)
+        const showEmojis = used >= FREE_HINTS && emojiForVisibleWord(emojiMode)
         const none = used >= maxHints(tokens, hintSeed)
         return (
           <div className="flex flex-col gap-2">
             {used > 0 && (
-              <p className="card flex flex-wrap gap-x-2 gap-y-1 bg-blue-soft p-3 text-lg leading-8 text-blue" aria-label={t('Hints')}>
+              <p className="card flex flex-wrap gap-x-2 gap-y-1 bg-blue-soft p-3 text-lg leading-10 text-blue" aria-label={t('Hints')}>
                 {tokens.map((w, k) => (
-                  <span key={k} className={`tracking-wider ${shown[k] === 'full' ? 'font-black' : ''}`}>{maskedWord(w, shown[k])}</span>
+                  <span key={k} className={`tracking-wider ${shown[k] === 'full' ? 'font-black' : ''}`}><WordWithEmoji word={maskedWord(w, shown[k])} emoji={showEmojis ? emojiAt(step.spot.seg, toks[k]?.index ?? null) : undefined} /></span>
                 ))}
               </p>
             )}

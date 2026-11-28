@@ -9,6 +9,9 @@ import { chunkOf } from '../lib/scope'
 import { useT } from '../lib/i18n'
 import { finishRun, useCoachParams, useContinue } from '../lib/learning'
 import { shuffleUnsolved, verseScore } from '../lib/order'
+import VerseWords from '../components/VerseWords'
+import { emojiForVisibleWord, withEmojis } from '../lib/emojiCue'
+import { useSettings } from '../store'
 
 const PASS = 0.85
 
@@ -40,6 +43,7 @@ function Item({ seg, label, state, onUp, onDown }: {
 }) {
   const controls = useDragControls()
   const t = useT()
+  const emojiMode = useSettings((s) => s.emojiMode)
   const style = state === 'ok' ? '!border-green !bg-green-soft' : state === 'bad' ? '!border-red !bg-red/10' : ''
   return (
     <Reorder.Item value={seg.id} dragListener={false} dragControls={controls} className={`card flex items-stretch gap-2 p-2 ${style}`} whileDrag={{ scale: 1.03, zIndex: 5 }}>
@@ -51,7 +55,7 @@ function Item({ seg, label, state, onUp, onDown }: {
         ⠿
       </button>
       <p className="min-w-0 flex-1 self-center py-1 leading-7">
-        {label && <sup className="mr-2 font-black text-blue">{label}</sup>}{seg.text}
+        {label && <sup className="mr-2 font-black text-blue">{label}</sup>}<VerseWords seg={withEmojis(seg, emojiForVisibleWord(emojiMode))} />
       </p>
       <div className="flex shrink-0 flex-col justify-center">
         <button className="px-2 text-sm text-muted" onClick={onUp} aria-label={t('Move up')}>▲</button>

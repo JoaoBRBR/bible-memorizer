@@ -17,6 +17,7 @@ import { wordsPerMinute } from '../lib/typing'
 import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
 import { markedIndices, useMarks } from '../lib/marks'
 import { answerInputProps } from '../lib/inputProps'
+import { emojiForHiddenWord, emojiForVisibleWord } from '../lib/emojiCue'
 import { keepVisible } from '../lib/viewport'
 import type { SegmentScore } from '../lib/segments'
 import { useSettings } from '../store'
@@ -143,6 +144,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
   const goNext = useContinue(memoryId)
   const verses = chunk.segments.map((seg) => ({ seg, words: seg.text.split(/\s+/).filter(Boolean) }))
   const marks = useMarks(memory.id)
+  const emojiMode = useSettings((s) => s.emojiMode)
   // Position of each word among the scorable ones, to match the words the user marked as missed.
   const scorableAt = verses.map(({ words }) => { let n = 0; return words.map((w) => (isScorable(w) ? n++ : -1)) })
 
@@ -280,22 +282,28 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
                 const res = results[k]
                 const isCurrent = !!pos && pos[0] === vi && pos[1] === wi
                 const doneWord = !!res && !isCurrent && (finished || vi < (pos?.[0] ?? 0) || wi < (pos?.[1] ?? 0))
+                const emoji = scorableAt[vi][wi] >= 0 ? seg.emojis?.[scorableAt[vi][wi]] : undefined
                 if (!isScorable(w) || doneWord) {
+                  const shownEmoji = emoji && emojiForVisibleWord(emojiMode) ? emoji : undefined
                   return (
-                    <span key={wi} className={`mr-1.5 inline-block rounded-lg px-1 ${res?.revealed ? 'bg-gold/30' : ''}`}>{w}</span>
+                    <span key={wi} className={`mr-1.5 inline-block rounded-lg px-1 ${res?.revealed ? 'bg-gold/30' : ''}`}>
+                      {shownEmoji ? <ruby>{w}<rp>(</rp><rt className="text-[0.7em] leading-none">{shownEmoji}</rt><rp>)</rp></ruby> : w}
+                    </span>
                   )
                 }
                 const missed = markedIndices(marks?.get(seg.id)).includes(scorableAt[vi][wi])
                 const label = hideAll ? ' ' : maskWord(w, missed ? Math.min(level + 2, MAX_LEVEL) : level, `${chunk.id}:${vi}:${wi}`)
+                const cue = emoji && emojiForHiddenWord(emojiMode, level >= 4, false) ? emoji : undefined
                 return (
+                  <span key={wi} className="relative mr-1.5 inline-block">
+                  {cue && <span className="pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2 text-base leading-none" aria-hidden>{cue}</span>}
                   <button
-                    key={wi}
                     ref={isCurrent ? (el) => { activeRef.current = el } : undefined}
                     onClick={isCurrent ? reveal : undefined}
                     disabled={!isCurrent}
                     aria-label={isCurrent ? t('Show this word') : t('Hidden word')}
                     style={{ minWidth: hideAll ? '2.2rem' : `${Math.max(w.length, 2)}ch` }}
-                    className={`mr-1.5 inline-block rounded-lg border-2 px-1.5 text-center tracking-wider ${
+                    className={`inline-block rounded-lg border-2 px-1.5 text-center tracking-wider ${
                       !isCurrent
                         ? 'border-line bg-snow text-muted'
                         : shake
@@ -305,6 +313,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
                   >
                     {label}
                   </button>
+                  </span>
                 )
               })}
             </div>

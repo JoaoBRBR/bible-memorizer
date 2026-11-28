@@ -49,7 +49,7 @@ export default function App() {
   useEffect(() => { document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en' }, [lang])
   return (
     <div className="mx-auto flex max-w-2xl flex-col" style={{ height: 'var(--app-h, 100%)' }}>
-      <main className="flex-1 overflow-y-auto px-4 pb-6 pt-6">
+      <main className="flex-1 overflow-y-auto overscroll-x-none px-4 pb-6 pt-6">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/ideas" element={<Suggestions />} />

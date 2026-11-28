@@ -99,7 +99,8 @@ export function computeChunkInfos(memories: Memory[], cards: CardRecord[], coach
         stage: coachByChunk.get(chunk.id)?.stage ?? 0,
         plays: coachByChunk.get(chunk.id)?.plays ?? 0,
         retention: recs.length ? recs.reduce((n, r) => n + retrievability(r.card, now), 0) / recs.length : null,
-        locked: ci > 0 && recs.length === 0 && !clearedChunk(m.chunks[ci - 1].id),
+        // Locked until the chunk before it is cleared. Practising it freely saves progress but doesn't unlock it.
+        locked: ci > 0 && !clearedChunk(m.chunks[ci - 1].id),
         cleared: clearedChunk(chunk.id),
         stepsToClear: clearedChunk(chunk.id) ? 0 : Math.max(0, CLEAR_STAGE - (coachByChunk.get(chunk.id)?.stage ?? 0)),
       }
@@ -213,6 +214,6 @@ export function summarizeInfos(infos: ChunkInfo[], nowMs = Date.now()): { master
   return {
     verses,
     mastery: verses ? infos.reduce((n, i) => n + i.mastery * i.segmentCount, 0) / verses : 0,
-    dueChunks: infos.filter((i) => i.learned && i.dueAt !== null && i.dueAt <= nowMs).length,
+    dueChunks: infos.filter((i) => !i.locked && i.learned && i.dueAt !== null && i.dueAt <= nowMs).length,
   }
 }

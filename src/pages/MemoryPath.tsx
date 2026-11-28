@@ -18,7 +18,7 @@ const MASTERED = 0.95
 
 type Look = { face: string; edge: string; ring: string }
 const lookOf = (i: ChunkInfo): Look =>
-  i.locked ? { face: 'var(--color-muted)', edge: 'var(--color-line)', ring: 'var(--color-line)' }
+  i.locked ? { face: 'var(--color-muted)', edge: 'var(--color-line)', ring: i.learned ? 'var(--color-muted)' : 'var(--color-line)' }
   : i.mastery >= MASTERED ? { face: 'var(--color-gold)', edge: '#e0a800', ring: 'var(--color-gold)' }
   : i.learned ? { face: 'var(--color-green)', edge: 'var(--color-green-dark)', ring: 'var(--color-green)' }
   : { face: 'var(--color-blue)', edge: 'var(--color-blue-dark)', ring: 'var(--color-blue)' }
@@ -78,7 +78,7 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
         {infos.map((info, i) => {
           const look = lookOf(info)
           const isCurrent = plan?.info.chunkId === info.chunkId
-          const due = info.learned && info.dueAt !== null && info.dueAt <= now
+          const due = !info.locked && info.learned && info.dueAt !== null && info.dueAt <= now
           const offset = Math.round(Math.sin(i * 1.2) * 62)
           return (
             <li key={info.chunkId} className="flex w-44 flex-col items-center" style={{ transform: `translateX(${offset}px)` }}>
@@ -127,7 +127,7 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
               <div className="mt-3 text-center">
                 <div className="line-clamp-2 text-sm font-extrabold leading-tight">{info.title}</div>
                 <div className="mt-0.5 text-xs text-muted">
-                  {info.locked ? '' : !info.learned ? t('New') : due ? <span className="text-red">{t('Due')} · {pct(info.mastery)}%</span> : `${pct(info.mastery)}%`}
+                  {info.locked ? (info.learned ? `${pct(info.mastery)}%` : '') : !info.learned ? t('New') : due ? <span className="text-red">{t('Due')} · {pct(info.mastery)}%</span> : `${pct(info.mastery)}%`}
                 </div>
                 {info.locked ? (
                   <div className="mt-0.5 text-xs text-muted/80">{t('Locked')}</div>

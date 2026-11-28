@@ -52,15 +52,24 @@ describe('planNext', () => {
     expect(plan.info.chunkId).toBe('m1-c0')
     expect(plan.url).toBe('/memory/m1/order/m1-c0?coach=1&stage=0&level=0')
   })
+  const cleared0 = { id: 'm1-c0', memoryId: 'm1', stage: 5, cleared: true, updatedAt: 0 }
   it('prefers an overdue chunk over a new one', () => {
+    // chunk 0 is cleared, so chunk 1 is open and was practised long ago
     const rec = record('s2', m, 'm1-c1', new Date('2026-01-01T10:00:00Z'))
-    const plan = planNext(computeChunkInfos([m], [rec], [], now), now)!
+    const plan = planNext(computeChunkInfos([m], [rec], [cleared0], now), now)!
     expect(plan.reason).toBe('due')
     expect(plan.info.chunkId).toBe('m1-c1')
   })
+  it('ignores progress on a chunk that is still locked, but keeps it', () => {
+    const rec = record('s2', m, 'm1-c1', new Date('2026-01-01T10:00:00Z')) // free play on the locked chunk, now overdue
+    const infos = computeChunkInfos([m], [rec], [], now)
+    expect(infos[1]).toMatchObject({ locked: true, learned: true })
+    expect(infos[1].mastery).toBeGreaterThan(0)
+    expect(planNext(infos, now)!.info.chunkId).toBe('m1-c0') // not the locked one, even though it is due
+  })
   it('backs off a stage when the verses have faded', () => {
     const rec = record('s2', m, 'm1-c1', new Date('2025-06-01T10:00:00Z'))
-    const infos = computeChunkInfos([m], [rec], [{ id: 'm1-c1', memoryId: 'm1', stage: 4, updatedAt: 0 }], now)
+    const infos = computeChunkInfos([m], [rec], [cleared0, { id: 'm1-c1', memoryId: 'm1', stage: 4, updatedAt: 0 }], now)
     expect(planNext(infos, now)!.stageLabelIndex).toBe(3)
   })
 })

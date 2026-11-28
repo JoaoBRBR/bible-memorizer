@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import IconPicker from '../components/IconPicker'
 import EmojiSheet from '../components/EmojiSheet'
@@ -11,6 +11,7 @@ import { editSegmentIn, isEdited, revertSegmentIn } from '../lib/edit'
 import { LEVELS } from '../lib/fade'
 import { useT } from '../lib/i18n'
 import { useChunkInfos } from '../lib/learning'
+import { tabAfterSwipe, useSwipe } from '../lib/swipe'
 import { scorableWords } from '../lib/marks'
 import { emojiAt, hasEmojis, setWordEmoji } from '../lib/wordEmoji'
 import { commitChunks, joinWithPrevious, rangeLabel, setChunkMeta, splitChunk, versesToReset } from '../lib/organize'
@@ -38,7 +39,16 @@ export default function MemoryView() {
   const navigate = useNavigate()
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const [view, setView] = useState<View>('path')
+  const [slide, setSlide] = useState<'left' | 'right' | null>(null)
+  /** Details is being edited: a stray swipe must not throw the changes away. */
+  const [editingDetails, setEditingDetails] = useState(false)
   const exams = useLiveQuery(() => db.exams.where('memoryId').equals(id).toArray(), [id])
+
+  const goTo = (next: View, from: 'left' | 'right' | null = null) => { setSlide(from); setView(next) }
+  const swipe = useSwipe((dir) => {
+    const next = tabAfterSwipe(TABS.map((x) => x.id), view, dir)
+    if (next) goTo(next, dir) // swiping left: the new tab comes in from the right
+  }, !editingDetails)
 
   if (memory === undefined) return <p className="text-muted">{t('Loading…')}</p>
   if (memory === null) return (
@@ -49,7 +59,7 @@ export default function MemoryView() {
   const words = memory.chunks.reduce((n, c) => n + c.segments.reduce((m, s) => m + scorableWords(s.text).length, 0), 0)
 
   return (
-    <div className="flex flex-col gap-5 pb-10">
+    <div className="flex min-h-[75dvh] touch-pan-y flex-col gap-5 pb-10" {...swipe}>
       <Link to="/memories" className="text-blue">← {t('My memories')}</Link>
       <div>
         <h1 className="text-2xl font-black">{memory.title}{exams && examStatus(exams).state === 'passed' && <span className="ml-2" title={t('Final test passed')}>👑</span>}</h1>
@@ -62,7 +72,7 @@ export default function MemoryView() {
             key={tab.id}
             role="tab"
             aria-selected={view === tab.id}
-            onClick={() => setView(tab.id)}
+            onClick={() => goTo(tab.id, TABS.findIndex((x) => x.id === tab.id) > TABS.findIndex((x) => x.id === view) ? 'left' : 'right')}
             className={`flex-1 rounded-lg px-3 py-1.5 ${view === tab.id ? 'bg-blue text-white' : 'text-muted'}`}
           >
             {tab.icon} {t(tab.label)}
@@ -70,14 +80,16 @@ export default function MemoryView() {
         ))}
       </div>
 
-      {view === 'path' && <MemoryPath memory={memory} />}
-      {view === 'details' && <Details memory={memory} onDeleted={() => navigate('/memories', { replace: true })} />}
-      {view === 'read' && <MemoryRead memory={memory} />}
+      <div key={view} className={slide === 'left' ? 'tab-in-from-right' : slide === 'right' ? 'tab-in-from-left' : ''}>
+        {view === 'path' && <MemoryPath memory={memory} />}
+        {view === 'details' && <Details memory={memory} onDeleted={() => navigate('/memories', { replace: true })} onEditingChange={setEditingDetails} />}
+        {view === 'read' && <MemoryRead memory={memory} />}
+      </div>
     </div>
   )
 }
 
-function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void }) {
+function Details({ memory, onDeleted, onEditingChange }: { memory: Memory; onDeleted: () => void; onEditingChange: (editing: boolean) => void }) {
   const t = useT()
   const id = memory.id
   const attempts = useLiveQuery(() => db.attempts.where('memoryId').equals(id).toArray(), [id])
@@ -96,6 +108,7 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
   const [pickWord, setPickWord] = useState<{ segId: string; index: number; word: string } | null>(null)
 
   const editMode = draft !== null
+  useEffect(() => { onEditingChange(editMode); return () => onEditingChange(false) }, [editMode, onEditingChange])
   /** Changing the structure (names, chunks, verse text) is off while choosing emojis. */
   const structural = editMode && !emojiOn
   const chunks = draft ?? memory.chunks

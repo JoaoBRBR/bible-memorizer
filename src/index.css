@@ -46,6 +46,13 @@ body {
   input, textarea, select { color: inherit; font: inherit; background: var(--color-surface); }
 }
 
+/* A tab sliding in after a swipe or a tap on another tab. */
+@keyframes tab-in-from-right { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes tab-in-from-left { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.tab-in-from-right { animation: tab-in-from-right .2s ease-out; }
+.tab-in-from-left { animation: tab-in-from-left .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .tab-in-from-right, .tab-in-from-left { animation: none; } }
+
 /* Component classes live in the components layer, so Tailwind utilities (bg-*, rounded-*, ...) can override them. */
 @layer components {
   /* Opaque tint: a translucent bar lets the bottom nav show through behind the text. */

@@ -74,10 +74,22 @@ describe('learning flow', () => {
     expect((await loadChunkInfos('m1'))[0].stepsToClear).toBe(CLEAR_STAGE - 3)
   })
 
-  it('free play of a locked chunk does not unlock the one after it, but opens that chunk itself', async () => {
+  it('free play of a locked chunk saves its progress but does not unlock it', async () => {
     await play('c2', ['s3'], 1, null, 'type')
     const infos = await loadChunkInfos('m1')
-    expect(infos[1].locked).toBe(false) // it has been played
+    expect(infos[1].locked).toBe(true)
+    expect(infos[1].learned).toBe(true)
+    expect(infos[1].mastery).toBeGreaterThan(0) // the progress is kept
+    expect((await loadPlan('m1'))?.info.chunkId).toBe('c1') // the coach still works on the open chunk
+  })
+
+  it('such progress comes back into play once the chunk unlocks', async () => {
+    await play('c2', ['s3'], 1, null, 'type')
+    const before = (await loadChunkInfos('m1'))[1].mastery
+    await db.coach.put({ id: 'c1', memoryId: 'm1', stage: CLEAR_STAGE, cleared: true, updatedAt: 0 })
+    const after = (await loadChunkInfos('m1'))[1]
+    expect(after.locked).toBe(false)
+    expect(after.mastery).toBe(before)
   })
 
   it('rotates the game between coached plays of the same chunk', async () => {

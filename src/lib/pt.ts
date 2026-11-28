@@ -279,6 +279,11 @@ export const PT: Record<string, string> = {
 
   'Your emojis': 'Seus emojis',
 
+  // sound
+  'Sound effects': 'Efeitos sonoros',
+  'On': 'Ligado',
+  'Off': 'Desligado',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

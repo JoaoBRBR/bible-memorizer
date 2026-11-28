@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { useT } from './lib/i18n'
 import { applyTheme } from './lib/theme'
+import { useUnlockAudio } from './lib/sound'
 import { useViewportFit } from './lib/viewport'
 import { useSettings } from './store'
 import Memories from './pages/Memories'
@@ -43,6 +44,7 @@ export default function App() {
     return () => mq.removeEventListener('change', onChange)
   }, [theme])
   useViewportFit()
+  useUnlockAudio()
   useEffect(() => { document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en' }, [lang])
   return (
     <div className="mx-auto flex max-w-2xl flex-col" style={{ height: 'var(--app-h, 100%)' }}>

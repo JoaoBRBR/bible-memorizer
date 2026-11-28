@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
+import { EndSound, playSound } from '../lib/sound'
 import { markSlots, pickWindow } from '../lib/chunkOrder'
 import { useT } from '../lib/i18n'
 import { useContinue } from '../lib/learning'
@@ -59,6 +60,7 @@ function Play({ memory, onAgain, t }: { memory: Memory; onAgain: () => void; t: 
     const right = markSlots(expected, next).filter((m) => m === true).length
     const first = firstCorrect ?? right
     setFirstCorrect(first)
+    if (right !== expected.length) playSound('wrong')
     if (right === expected.length) void finish(verseScore(first, expected.length, wasShown, extraHints))
   }
 
@@ -90,6 +92,7 @@ function Play({ memory, onAgain, t }: { memory: Memory; onAgain: () => void; t: 
 
   return (
     <div className="flex flex-col gap-4 pb-44">
+      {finished && <EndSound passed={passed} />}
       <div className="flex items-center gap-3">
         <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
         <p className="text-sm uppercase tracking-widest text-muted">{t('Chunk order')}</p>

@@ -7,6 +7,7 @@ import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
 import { db, newId } from '../lib/db'
+import { EndSound, playSound } from '../lib/sound'
 import { chunkOf } from '../lib/scope'
 import { useT } from '../lib/i18n'
 import { lettersScore } from '../lib/letters'
@@ -76,6 +77,7 @@ export default function LettersGame() {
 
   return (
     <div className="flex flex-col gap-4 pb-32">
+      {done && <EndSound passed={passed} />}
       <div className="flex items-center gap-3">
         <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
         <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">

@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import StreakCard from '../components/StreakCard'
 import { countToday } from '../lib/daily'
 import { db } from '../lib/db'
 import { useT } from '../lib/i18n'
 import { loadChunkInfos, loadPlan, planNext } from '../lib/learning'
+import { playSound } from '../lib/sound'
 import { computeStreak } from '../lib/streak'
 
 /** Shown once, right after the game that completes the daily goal. Playing on is optional. */
@@ -12,6 +14,7 @@ export default function DailyDone() {
   const t = useT()
   const navigate = useNavigate()
   const memoryId = useSearchParams()[0].get('m')
+  useEffect(() => { playSound('goal') }, [])
   const times = useLiveQuery(() => db.attempts.orderBy('at').keys() as Promise<number[]>)
   if (times === undefined) return <p className="text-muted">{t('Loading…')}</p>
 

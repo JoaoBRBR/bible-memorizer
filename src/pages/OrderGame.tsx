@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useCoachParams, useContinue, recordPlay } from '../lib/learning'
 import type { SegmentScore } from '../lib/segments'
 import { db, newId, type Chunk, type MarkRecord, type Memory } from '../lib/db'
+import { EndSound, playSound } from '../lib/sound'
 import { chunkOf } from '../lib/scope'
 import { afterOrderVerse, markedIndices, saveMarks, useMarks } from '../lib/marks'
 import PaceNote from '../components/PaceNote'
@@ -150,6 +151,11 @@ function Run({ memory, chunk, level, coached, marks, trackMarks, onFinish, onAga
   const cardRef = useRef<HTMLDivElement>(null)
 
   const finished = summary !== null
+  // A verse built right, or wrong, answers with a sound (not when you asked to be shown).
+  useEffect(() => {
+    if (round.status === 'correct' && !round.shown) playSound('correct')
+    else if (round.status === 'wrong') playSound('wrong')
+  }, [round.status]) // eslint-disable-line react-hooks/exhaustive-deps
   const chipById = new Map(round.chips.map((c) => [c.id, c]))
   const words = verses[vi]?.words ?? []
 
@@ -266,6 +272,7 @@ function Run({ memory, chunk, level, coached, marks, trackMarks, onFinish, onAga
 
   return (
     <>
+      {outcome && summary && <EndSound passed={summary.score >= PASS} levelUp={outcome.change === 'up'} />}
       <div className="h-3 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full bg-green transition-all" style={{ width: `${progressPct}%` }} />
       </div>

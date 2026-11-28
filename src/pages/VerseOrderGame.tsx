@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import PaceNote from '../components/PaceNote'
 import Tip from '../components/Tip'
 import { db, type Chunk, type Memory, type Segment } from '../lib/db'
+import { EndSound, playSound } from '../lib/sound'
 import { chunkOf } from '../lib/scope'
 import { useT } from '../lib/i18n'
 import { finishRun, useCoachParams, useContinue } from '../lib/learning'
@@ -108,6 +109,7 @@ function Play({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAgai
     const first = firstMarks ?? m
     setFirstMarks(first)
     setMarks(m)
+    if (right !== expected.length) playSound('wrong')
     if (right === expected.length) void finish(verseScore(Object.values(first).filter(Boolean).length, expected.length, false, 0), first, false)
   }
   const show = () => { setShown(true); setOrder(expected); setMarks(null); void finish(0, firstMarks, true) }
@@ -118,6 +120,7 @@ function Play({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAgai
 
   return (
     <div className="flex flex-col gap-4 pb-44">
+      {finished && <EndSound passed={passed} />}
       <div className="flex items-center gap-3">
         <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
         <p className="text-sm uppercase tracking-widest text-muted">{t('Verse order')}</p>

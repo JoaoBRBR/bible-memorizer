@@ -21,6 +21,9 @@ interface SettingsState {
   /** Games per day before the coach pauses to say "goal reached". */
   dailyGoal: number
   setDailyGoal: (n: number) => void
+  /** Sound effects on or off. */
+  soundOn: boolean
+  setSoundOn: (on: boolean) => void
   /** How emojis on words show up in games. */
   emojiMode: EmojiMode
   setEmojiMode: (m: EmojiMode) => void
@@ -44,6 +47,8 @@ export const useSettings = create<SettingsState>()(
     setTheme: (theme) => set({ theme }),
     dailyGoal: DEFAULT_GOAL,
     setDailyGoal: (dailyGoal) => set({ dailyGoal }),
+    soundOn: true,
+    setSoundOn: (soundOn) => set({ soundOn }),
     emojiMode: 'cue',
     setEmojiMode: (emojiMode) => set({ emojiMode }),
     tipViews: {},

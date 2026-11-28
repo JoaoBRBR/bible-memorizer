@@ -6,6 +6,7 @@ import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import Tip from '../components/Tip'
 import { db, type Chunk, type Memory } from '../lib/db'
+import { EndSound, playSound } from '../lib/sound'
 import { chunkOf } from '../lib/scope'
 import { useT } from '../lib/i18n'
 import { finishRun, useCoachParams, useContinue } from '../lib/learning'
@@ -73,7 +74,7 @@ function Cards({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAga
     if (played) setChange(played.change)
   }
 
-  const miss = () => { setMisses((m) => m + 1); setPhase('missed') }
+  const miss = () => { playSound('wrong'); setMisses((m) => m + 1); setPhase('missed') }
   const again = () => setPhase('cue')
 
   const totalWords = done.reduce((n, d) => n + d.words, 0)
@@ -85,6 +86,7 @@ function Cards({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAga
 
   return (
     <div className="flex flex-col gap-4 pb-44">
+      {finished && <EndSound passed={passed} />}
       <div className="flex items-center gap-3">
         <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
         <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">
@@ -160,7 +162,7 @@ function Cards({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAga
           ) : phase === 'shown' ? (
             <div className="grid w-full grid-cols-2 gap-3">
               <button className="btn btn-ghost !text-red" onClick={miss}>✗ {t('Missed')}</button>
-              <button className="btn" onClick={() => void advance(cardScore(misses, false))}>✓ {t('I got it')}</button>
+              <button className="btn" onClick={() => { playSound('correct'); void advance(cardScore(misses, false)) }}>✓ {t('I got it')}</button>
             </div>
           ) : (
             <div className="grid w-full grid-cols-2 gap-3">

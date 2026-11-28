@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
+import { EndSound, playSound } from '../lib/sound'
 import { chunkOf } from '../lib/scope'
 import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
@@ -223,6 +224,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
 
   const fail = () => {
     if (!pos) return
+    playSound('wrong')
     const k = key(...pos)
     setResults((r) => ({ ...r, [k]: { ...(r[k] ?? emptyResult()), mistakes: (r[k]?.mistakes ?? 0) + 1 } }))
     setValue('')
@@ -232,8 +234,8 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
   }
 
   const apply = (j: Judgement, raw: string, submitted: boolean) => {
-    if (j === 'match') { typedChars.current += current.length + 1; settle({}) }
-    else if (j === 'close') { typedChars.current += current.length + 1; settle({ close: true }) }
+    if (j === 'match') { typedChars.current += current.length + 1; playSound('tick'); settle({}) }
+    else if (j === 'close') { typedChars.current += current.length + 1; playSound('tick'); settle({ close: true }) }
     else if (j === 'wrong') fail()
     else setValue(variant === 'letters' ? raw.replace(/\s/g, '') : submitted ? raw.trimEnd() : raw)
   }
@@ -262,6 +264,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
 
   return (
     <>
+      {outcome && summary && <EndSound passed={summary.score >= PASS} levelUp={outcome.change === 'up'} />}
       <div className="h-3 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full bg-green transition-all" style={{ width: `${finished ? 100 : progressPct}%` }} />
       </div>

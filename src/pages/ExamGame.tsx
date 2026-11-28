@@ -7,6 +7,7 @@ import { FREE_HINTS, HINT_COST, extraHints, hintPenalty, maskedWord, maxHints, r
 import { answerInputProps } from '../lib/inputProps'
 import { useT } from '../lib/i18n'
 import { useChunkInfos } from '../lib/learning'
+import { EndSound } from '../lib/sound'
 import { WordWithEmoji } from '../components/VerseWords'
 import { emojiForVisibleWord } from '../lib/emojiCue'
 import { emojiAt, wordTokens } from '../lib/wordEmoji'
@@ -108,6 +109,7 @@ function Exam({ memory, practice = null }: { memory: Memory; practice?: Practice
     const ok = practice === 'spots' ? outcome.spotScore >= EXAM_PASS : outcome.passed
     return (
       <div className="flex flex-col gap-4 pb-32">
+        <EndSound passed={ok} trophy={!practice && outcome.passed} />
         {header}
         <div className={`card flex flex-col items-center gap-1 p-5 text-center ${ok ? 'bg-green-soft' : 'bar-bad'}`}>
           <div className="text-6xl" aria-hidden>{ok ? (practice ? '🌟' : '👑') : '💪'}</div>

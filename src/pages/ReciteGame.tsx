@@ -5,6 +5,7 @@ import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import Tip from '../components/Tip'
 import { db, newId, type Chunk, type MarkRecord, type Memory } from '../lib/db'
+import { EndSound, playSound } from '../lib/sound'
 import { chunkOf } from '../lib/scope'
 import { isScorable } from '../lib/fade'
 import { useT } from '../lib/i18n'
@@ -88,6 +89,7 @@ function Recite({ memory, chunk, marks }: { memory: Memory; chunk: Chunk; marks:
 
   return (
     <div className="flex flex-col gap-4 pb-44">
+      {phase === 'rated' && rate && <EndSound passed={passed} />}
       <div className="flex items-center gap-3">
         <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
         <p className="text-sm uppercase tracking-widest text-muted">{t('Recite')}</p>

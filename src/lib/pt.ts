@@ -195,6 +195,13 @@ export const PT: Record<string, string> = {
   'Show verses': 'Mostrar versículos',
   'Hide verses': 'Ocultar versículos',
 
+  // emoji browser
+  'Browse more…': 'Ver mais…',
+  'All emojis': 'Todos os emojis',
+  'Search emojis…': 'Buscar emojis…',
+  'No emoji found.': 'Nenhum emoji encontrado.',
+  'Could not load the emojis. Check your connection and try again.': 'Não foi possível carregar os emojis. Verifique a conexão e tente de novo.',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import EmojiBrowser from './EmojiBrowser'
 import { useT } from '../lib/i18n'
 
 export const ICONS = [
   '📖', '🙏', '✝️', '🕊️', '🌱', '🌿', '🌳', '🌾', '🍇', '🍞', '🐑', '🦅',
   '⭐', '👑', '🔥', '💡', '❤️', '🌅', '☀️', '🌙', '🌈', '⛰️', '🌊', '🏠',
   '🛡️', '⚔️', '🗝️', '💎', '📜', '🧭', '⚓', '🔔', '🕯️', '🎵', '🎁', '🤝',
-  '🧎', '😊', '🕊', '🌟', '🪨', '🚪', '🛤️', '🏆',
+  '🧎', '😊', '🌟', '🪨', '🚪', '🛤️', '🏆', '🌸',
 ]
 
 /** A round button showing the chunk's emoji; tapping it opens a grid to pick another (or none). */
@@ -16,6 +17,7 @@ export default function IconPicker({ value, onChange, size = 'md' }: {
 }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const [browsing, setBrowsing] = useState(false)
   const pick = (icon: string | undefined) => { onChange(icon); setOpen(false) }
   return (
     <div className="relative shrink-0">
@@ -44,6 +46,9 @@ export default function IconPicker({ value, onChange, size = 'md' }: {
                 </button>
               ))}
             </div>
+            <button type="button" onClick={() => { setOpen(false); setBrowsing(true) }} className="mt-2 w-full rounded-xl py-1.5 text-sm font-extrabold text-blue hover:bg-snow">
+              🔍 {t('Browse more…')}
+            </button>
             {value && (
               <button type="button" onClick={() => pick(undefined)} className="mt-2 w-full rounded-xl py-1.5 text-sm text-red hover:bg-snow">
                 {t('Remove icon')}
@@ -52,6 +57,7 @@ export default function IconPicker({ value, onChange, size = 'md' }: {
           </div>
         </>
       )}
+      {browsing && <EmojiBrowser onClose={() => setBrowsing(false)} onPick={(e) => { onChange(e); setBrowsing(false) }} />}
     </div>
   )
 }

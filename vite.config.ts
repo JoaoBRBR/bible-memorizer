@@ -31,8 +31,15 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // The emoji lists are big and rarely needed: fetched on first use, then cached.
+        globIgnores: ['**/assets/compact-*.js'],
         // Bible files are big: cache them on first use instead of precaching all.
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\/assets\/(compact|messages)-[^/]*\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'emojis', expiration: { maxEntries: 8 } },
+          },
           {
             urlPattern: ({ url }) => url.pathname.includes('/bibles/'),
             handler: 'CacheFirst',

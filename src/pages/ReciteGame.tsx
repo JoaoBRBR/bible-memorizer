@@ -169,7 +169,7 @@ function Recite({ memory, chunk, marks }: { memory: Memory; chunk: Chunk; marks:
           )}
 
           {phase === 'rated' && rate && (
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className={`min-w-0 ${passed ? 'text-green-dark' : 'text-red'}`}>
                 <div className="text-xl font-black">{passed ? t('Great job!') : t('Keep going!')} · {rateLabel[rate]}</div>
                 <div className="text-sm">
@@ -178,7 +178,7 @@ function Recite({ memory, chunk, marks }: { memory: Memory; chunk: Chunk; marks:
                 </div>
                 <RetryButton ids={weakIds(scores)} level={level} />
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
                 {coached ? (
                   <>
                     <Link to={`/memory/${memory.id}`} className="btn btn-ghost">{t('Path')}</Link>

@@ -329,7 +329,7 @@ function Run({ memory, chunk, level, coached, marks, trackMarks, onFinish, onAga
         : round.status === 'correct' ? 'border-green-soft bg-green-soft'
         : round.status === 'wrong' ? 'border-red/20 bar-bad'
         : 'border-line bg-surface'}`}>
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3">
           {finished && summary && outcome ? (
             <>
               <div className={`min-w-0 ${passed ? 'text-green-dark' : 'text-red'}`}>
@@ -343,7 +343,7 @@ function Run({ memory, chunk, level, coached, marks, trackMarks, onFinish, onAga
                 </div>
                 <RetryButton ids={summary.weak} level={level} />
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
                 {coached ? (
                   <>
                     <Link to={`/memory/${memory.id}`} className="btn btn-ghost">{t('Path')}</Link>

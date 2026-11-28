@@ -174,7 +174,8 @@ export const PT: Record<string, string> = {
   'Say it out loud.': 'Diga em voz alta.',
   'Show the verse': 'Mostrar o versículo',
   'I got it': 'Acertei',
-  'I got it, next': 'Acertei, próximo',
+  'I remember': 'Eu lembrei',
+  'I forgot': 'Esqueci',
   'Next anyway': 'Seguir mesmo assim',
   'Read the verse, then start: a few words blur. Say the verse out loud and tell the truth. Each round hides more, until nothing is left.': 'Leia o versículo e comece: algumas palavras ficam borradas. Diga o versículo em voz alta e seja sincero. A cada rodada somem mais palavras, até não sobrar nada.',
   'Round {a} of {b}': 'Rodada {a} de {b}',
@@ -189,6 +190,10 @@ export const PT: Record<string, string> = {
   'Move down': 'Descer',
   'The verses are shuffled. Drag them by the handle on the left into the right order, then check.': 'Os versículos estão embaralhados. Arraste pela alça à esquerda até a ordem certa e depois confira.',
   'Not quite: fix the red verses': 'Quase: corrija os versículos em vermelho',
+
+  // details: hide verses
+  'Show verses': 'Mostrar versículos',
+  'Hide verses': 'Ocultar versículos',
 
   // counts
   '{n} chunk': '{n} trecho',

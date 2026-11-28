@@ -131,14 +131,14 @@ function Play({ memory, onAgain, t }: { memory: Memory; onAgain: () => void; t: 
 
       <div className={`fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
         finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : full && !solved ? 'border-red/20 bar-bad' : 'border-line bg-surface'}`}>
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3">
           {finished ? (
             <>
               <div className={passed ? 'text-green-dark' : 'text-red'}>
                 <div className="text-xl font-black">{passed ? t('Great job!') : t('Keep going!')} {pct}%</div>
                 <div className="text-sm">{shown ? t('{n} shown', { n: 1 }) : hints ? t(hints === 1 ? '{n} hint' : '{n} hints', { n: hints }) : t('Correct!')}</div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
                 <button className="btn btn-ghost" onClick={onAgain}>{t('Again')}</button>
                 <button className="btn" onClick={() => void goNext()}>{t('Continue')}</button>
               </div>

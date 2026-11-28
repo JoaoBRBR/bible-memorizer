@@ -114,7 +114,7 @@ export default function LettersGame() {
       {done && <p className="text-sm text-muted"><span className="rounded bg-gold/30 px-1">{t('gold')}</span> {t('= words you peeked at')}</p>}
 
       <div className={`fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${done ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : 'border-line bg-surface'}`}>
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3">
           {!done ? (
             <>
               <div className="text-sm text-muted">{t(peeked.size === 1 ? '{n} peek' : '{n} peeks', { n: peeked.size })} · {t('{n} words', { n: total })}</div>
@@ -130,7 +130,7 @@ export default function LettersGame() {
                 </div>
                 <RetryButton ids={weakIds(segScores)} level={0} />
               </div>
-              <div className="flex gap-2">
+              <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
                 {coached ? (
                   <>
                     <Link to={`/memory/${memory.id}`} className="btn btn-ghost">{t('Path')}</Link>

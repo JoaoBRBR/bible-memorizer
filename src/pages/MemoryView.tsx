@@ -80,12 +80,14 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
   /** The working copy while editing; null when just looking. */
   const [draft, setDraft] = useState<Chunk[] | null>(null)
   const [open, setOpen] = useState<Set<string>>(new Set())
+  const [hiddenVerses, setHiddenVerses] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<string | null>(null)
 
   const editMode = draft !== null
   const chunks = draft ?? memory.chunks
   const editingSeg = chunks.flatMap((c) => c.segments).find((s) => s.id === editing)
   const toggleOpen = (chunkId: string) => setOpen((o) => { const n = new Set(o); n.has(chunkId) ? n.delete(chunkId) : n.add(chunkId); return n })
+  const toggleVerses = (chunkId: string) => setHiddenVerses((o) => { const n = new Set(o); n.has(chunkId) ? n.delete(chunkId) : n.add(chunkId); return n })
   const change = (fn: (c: Chunk[]) => Chunk[]) => setDraft((d) => (d ? fn(d) : d))
 
   const bestTitle = (g: 'order' | 'letters' | 'type') =>
@@ -215,6 +217,12 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
                 </>
               )}
             </div>
+            {!editMode && (
+              <button className="self-start rounded-lg px-1 text-sm text-blue" aria-expanded={!hiddenVerses.has(c.id)} onClick={() => toggleVerses(c.id)}>
+                {hiddenVerses.has(c.id) ? `▸ ${t('Show verses')}` : `▾ ${t('Hide verses')}`}
+              </button>
+            )}
+            {(editMode || !hiddenVerses.has(c.id)) && (
             <ul className="flex flex-col">
               {c.segments.map((s, si) => (
                 <li key={s.id} className="flex flex-col">
@@ -225,6 +233,7 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
                 </li>
               ))}
             </ul>
+            )}
           </section>
         )
       })}

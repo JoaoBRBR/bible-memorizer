@@ -123,7 +123,7 @@ function Cards({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAga
 
       <div className={`fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${
         finished ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : phase === 'missed' ? 'border-red/20 bar-bad' : 'border-line bg-surface'}`}>
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3">
           {finished ? (
             <>
               <div className={`min-w-0 ${passed ? 'text-green-dark' : 'text-red'}`}>
@@ -134,7 +134,7 @@ function Cards({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAga
                 </div>
                 <RetryButton ids={weak} level={0} />
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
                 {coached ? (
                   <>
                     <Link to={`/memory/${memory.id}`} className="btn btn-ghost">{t('Path')}</Link>

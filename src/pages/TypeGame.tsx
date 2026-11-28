@@ -143,7 +143,7 @@ export default function TypeGame() {
       )}
 
       <div className={`fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-10 border-t-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 ${result ? (passed ? 'border-green-soft bg-green-soft' : 'border-red/20 bar-bad') : 'border-line bg-surface'}`}>
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3">
           {!result ? (
             <>
               <button className="btn btn-ghost" onClick={() => { setHint(!hint); setHinted(true) }}>{hint ? t('Hide hint') : `💡 ${t('Hint')}`}</button>
@@ -156,7 +156,7 @@ export default function TypeGame() {
                 <div className="text-sm">{t('{a}/{b} words right', { a: result.correct, b: result.expectedCount })}{result.wpm ? ` · ${t('{n} WPM', { n: result.wpm })}` : ''}{hinted ? ` · ${t('hint used')}` : ''}{result.change === 'up' ? ` · ${t('harder next time')}` : result.change === 'down' ? ` · ${t('easier next time')}` : ''}</div>
                 <RetryButton ids={weakIds(segmentScoresFromOps(result.ops, chunk.segments))} level={0} />
               </div>
-              <div className="flex gap-2">
+              <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
                 {coached ? (
                   <>
                     <Link to={`/memory/${memory.id}`} className="btn btn-ghost">{t('Path')}</Link>

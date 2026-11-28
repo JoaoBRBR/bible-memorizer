@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
+import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
 import GameBadge from '../components/GameBadge'
@@ -63,10 +64,10 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
     void db.attempts.add({
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: variant === 'type' ? 'fade-type' : 'fade-letters',
       accuracy: summary.score, wpm: variant === 'type' ? wordsPerMinute(typedChars, durationMs) : 0,
-      durationMs, hinted: summary.revealed > 0, at: now,
+      durationMs, hinted: summary.revealed > 0, words: summary.total, at: now,
     })
     const played = await recordPlay(
-      { memoryId: memory.id, chunkId: chunk.id, game: variant === 'type' ? 'fade-type' : 'fade-letters', level, segments: summary.segments, score: summary.score },
+      { memoryId: memory.id, chunkId: chunk.id, game: variant === 'type' ? 'fade-type' : 'fade-letters', level, segments: summary.segments, score: summary.score, durationMs, units: summary.total },
       coached ? { stage } : null,
     )
     if (coached) return { level, change: played?.change ?? 'same' }
@@ -343,6 +344,7 @@ function Run({ memory, chunk, variant, level, coached, onFinish, onAgain }: {
                   {outcome.change === 'down' ? ` · ${t('easier next time')}` : ''}
                   {outcome.change === 'up' ? (coached ? ` · ${t('harder next time')}` : ` · ${t('next: {level}', { level: levelLabel(outcome.level, t) })}`) : ''}
                 </div>
+                <PaceNote />
                 <RetryButton ids={weakIds(summary.segments)} level={level} />
               </div>
               <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">

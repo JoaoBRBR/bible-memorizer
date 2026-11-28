@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { db, newId } from '../lib/db'
+import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
 import Tip from '../components/Tip'
@@ -76,10 +77,10 @@ export default function TypeGame() {
     if (isRetry) return // a retry is only practice
     await db.attempts.add({
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'type',
-      accuracy: r.accuracy, wpm, durationMs, hinted, at: Date.now(),
+      accuracy: r.accuracy, wpm, durationMs, hinted, words: r.expectedCount, at: Date.now(),
     })
     const played = await recordPlay(
-      { memoryId: memory.id, chunkId: chunk.id, game: 'type', level: 0, segments: segmentScoresFromOps(r.ops, chunk.segments), score: hinted ? Math.min(r.accuracy, 0.9) : r.accuracy },
+      { memoryId: memory.id, chunkId: chunk.id, game: 'type', level: 0, segments: segmentScoresFromOps(r.ops, chunk.segments), score: hinted ? Math.min(r.accuracy, 0.9) : r.accuracy, durationMs, units: r.expectedCount },
       coached ? { stage } : null,
     )
     if (played) setResult((prev) => (prev ? { ...prev, change: played.change } : prev))
@@ -154,6 +155,7 @@ export default function TypeGame() {
               <div className={passed ? 'text-green-dark' : 'text-red'}>
                 <div className="text-xl font-black">{passed ? t('Great job!') : t('Keep going!')} {pct}%</div>
                 <div className="text-sm">{t('{a}/{b} words right', { a: result.correct, b: result.expectedCount })}{result.wpm ? ` · ${t('{n} WPM', { n: result.wpm })}` : ''}{hinted ? ` · ${t('hint used')}` : ''}{result.change === 'up' ? ` · ${t('harder next time')}` : result.change === 'down' ? ` · ${t('easier next time')}` : ''}</div>
+                <PaceNote />
                 <RetryButton ids={weakIds(segmentScoresFromOps(result.ops, chunk.segments))} level={0} />
               </div>
               <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">

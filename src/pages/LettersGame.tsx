@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import GameBadge from '../components/GameBadge'
 import Tip from '../components/Tip'
+import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
 import { db, newId } from '../lib/db'
@@ -52,12 +53,14 @@ export default function LettersGame() {
     if (isRetry) return // a retry is only practice
     await db.attempts.add({
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'letters',
-      accuracy: score, wpm: 0, durationMs: Date.now() - startedAt.current, hinted: peeked.size > 0, at: Date.now(),
+      accuracy: score, wpm: 0, durationMs: Date.now() - startedAt.current, hinted: peeked.size > 0, words: total, at: Date.now(),
     })
     const played = await recordPlay(
       {
         memoryId: memory.id, chunkId: chunk.id, game: 'letters', level: 0, score,
         segments: segScores,
+        durationMs: Date.now() - startedAt.current,
+        units: total,
       },
       coached ? { stage } : null,
     )
@@ -128,6 +131,7 @@ export default function LettersGame() {
                   {t('{a}/{b} words without peeking', { a: total - peeked.size, b: total })}
                   {change === 'up' ? ` · ${t('harder next time')}` : change === 'down' ? ` · ${t('easier next time')}` : ''}
                 </div>
+                <PaceNote />
                 <RetryButton ids={weakIds(segScores)} level={0} />
               </div>
               <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">

@@ -6,6 +6,7 @@ import { useCoachParams, useContinue, recordPlay } from '../lib/learning'
 import type { SegmentScore } from '../lib/segments'
 import { db, newId, type Chunk, type MarkRecord, type Memory } from '../lib/db'
 import { afterOrderVerse, markedIndices, saveMarks, useMarks } from '../lib/marks'
+import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
 import Tip from '../components/Tip'
@@ -33,7 +34,7 @@ interface Round {
   hints: number
   hinted: string[] // chip ids placed by a hint
 }
-interface Summary { score: number; shown: number; hints: number; verses: number; weak: string[]; segments: SegmentScore[] }
+interface Summary { score: number; shown: number; hints: number; verses: number; weak: string[]; segments: SegmentScore[]; units: number }
 interface Outcome { level: number; change: 'up' | 'down' | 'same' }
 
 export default function OrderGame() {
@@ -69,10 +70,10 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
     const now = Date.now()
     void db.attempts.add({
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'order',
-      accuracy: summary.score, wpm: 0, durationMs, hinted: summary.shown + summary.hints > 0, weakSegments: summary.weak, at: now,
+      accuracy: summary.score, wpm: 0, durationMs, hinted: summary.shown + summary.hints > 0, weakSegments: summary.weak, words: summary.units, at: now,
     })
     const played = await recordPlay(
-      { memoryId: memory.id, chunkId: chunk.id, game: 'order', level, segments: summary.segments, score: summary.score },
+      { memoryId: memory.id, chunkId: chunk.id, game: 'order', level, segments: summary.segments, score: summary.score, durationMs, units: summary.units },
       coached ? { stage } : null,
     )
     if (coached) return { level, change: played?.change ?? 'same' }
@@ -229,6 +230,7 @@ function Run({ memory, chunk, level, coached, marks, trackMarks, onFinish, onAga
         score: runScore(all), shown: all.filter((v) => v.shown).length, hints: all.reduce((n, v) => n + v.hints, 0),
         verses: all.length, weak: all.filter((v) => v.weak).map((v) => v.segId),
         segments: all.map((v) => ({ segId: v.segId, score: v.score })),
+        units: all.reduce((n, v) => n + v.words, 0),
       }
       setSummary(sum)
       void onFinish(sum, Date.now() - startedAt.current).then(setOutcome)
@@ -341,6 +343,7 @@ function Run({ memory, chunk, level, coached, marks, trackMarks, onFinish, onAga
                   {outcome.change === 'down' ? ` · ${t('easier next time')}` : ''}
                   {outcome.change === 'up' ? (coached ? ` · ${t('harder next time')}` : ` · ${t('next: {level}', { level: orderLevelLabel(outcome.level, t) })}`) : ''}
                 </div>
+                <PaceNote />
                 <RetryButton ids={summary.weak} level={level} />
               </div>
               <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">

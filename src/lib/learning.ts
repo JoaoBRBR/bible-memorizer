@@ -6,6 +6,7 @@ import { db, type Attempt, type CardRecord, type CoachState, type Memory } from 
 import { identityT, type TFn } from './lang'
 import type { SegmentScore } from './segments'
 import { useSettings } from '../store'
+import { judgePace, msPerUnit, paceHistory, usePace } from './pace'
 import { mastery, ratingFor, retrievability, reviewCard } from './srs'
 
 export interface PlayResult {
@@ -17,6 +18,9 @@ export interface PlayResult {
   segments: SegmentScore[]
   /** Overall 0..1 score of the run. */
   score: number
+  /** How long the run took and how many words (gaps for word order) it covered: gives your speed. */
+  durationMs?: number
+  units?: number
 }
 
 /**
@@ -26,14 +30,25 @@ export interface PlayResult {
 export async function recordPlay(r: PlayResult, coached: { stage: number } | null): Promise<{ stage: number; change: 'up' | 'down' | 'same' } | null> {
   const now = new Date()
   const tier = tierOf(r.game, r.level)
-  return db.transaction('rw', [db.cards, db.coach], async () => {
+  usePace.getState().set(null)
+  return db.transaction('rw', [db.cards, db.coach, db.attempts], async () => {
+    // Speed against your own recent games of this kind on this chunk.
+    const earlier = await db.attempts.where('chunkId').equals(r.chunkId).toArray()
+    const pace = judgePace(
+      paceHistory(earlier, r.game as Attempt['game'], now.getTime() - (r.durationMs ?? 0)),
+      msPerUnit(r.durationMs ?? 0, r.units ?? 0),
+    )
+    usePace.getState().set(pace)
     for (const s of r.segments) {
       const existing = await db.cards.get(s.segId)
-      const card = reviewCard(existing?.card ?? null, ratingFor(s.score, tier), now)
+      // Right but slow: not yet Easy. It needs more practice.
+      const score = pace === 'slower' ? Math.min(s.score, 0.9) : s.score
+      const card = reviewCard(existing?.card ?? null, ratingFor(score, tier), now)
       await db.cards.put({ id: s.segId, memoryId: r.memoryId, chunkId: r.chunkId, card, due: card.due.getTime(), updatedAt: now.getTime() })
     }
     if (!coached) return null
-    const next = advanceStage(coached.stage, r.score)
+    let next = advanceStage(coached.stage, r.score)
+    if (pace === 'slower' && next.change === 'up') next = { stage: coached.stage, change: 'same' } // correct but slow: stay on this step
     const before = await db.coach.get(r.chunkId)
     const cleared = isCleared(next.stage, before?.cleared)
     await db.coach.put({ id: r.chunkId, memoryId: r.memoryId, stage: next.stage, plays: (before?.plays ?? 0) + 1, cleared, updatedAt: now.getTime() })
@@ -145,12 +160,14 @@ export async function finishRun(a: {
   hinted: boolean
   weak?: string[]
   coached: { stage: number } | null
+  /** Words played (gaps for word order): with the duration it gives your speed. */
+  units: number
 }): Promise<{ stage: number; change: 'up' | 'down' | 'same' } | null> {
   await db.attempts.add({
     id: crypto.randomUUID(), memoryId: a.memoryId, chunkId: a.chunkId, game: a.game as Attempt['game'], accuracy: a.score, wpm: 0,
-    durationMs: a.durationMs, hinted: a.hinted, weakSegments: a.weak, at: Date.now(),
+    durationMs: a.durationMs, hinted: a.hinted, words: a.units, weakSegments: a.weak, at: Date.now(),
   })
-  return recordPlay({ memoryId: a.memoryId, chunkId: a.chunkId, game: a.game, level: a.level, segments: a.segments, score: a.score }, a.coached)
+  return recordPlay({ memoryId: a.memoryId, chunkId: a.chunkId, game: a.game, level: a.level, segments: a.segments, score: a.score, durationMs: a.durationMs, units: a.units }, a.coached)
 }
 
 /**

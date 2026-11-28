@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { CLEAR_STAGE } from './coach'
 import { db, type Memory } from './db'
+import { usePace } from './pace'
 import { finishRun, loadChunkInfos, loadPlan, planFor, recordPlay } from './learning'
 
 const seg = (id: string, verse: number) => ({ id, kind: 'bible' as const, bookId: 'MAT', chapter: 5, verse, text: `verse ${verse}`, original: `verse ${verse}` })
@@ -105,12 +106,50 @@ describe('learning flow', () => {
   it('a finished run records an attempt and schedules the verses', async () => {
     const out = await finishRun({
       memoryId: 'm1', chunkId: 'c1', game: 'cards', level: 0, segments: [{ segId: 's1', score: 1 }, { segId: 's2', score: 0.7 }],
-      score: 0.85, durationMs: 1000, hinted: true, weak: ['s2'], coached: { stage: 0 },
+      score: 0.85, durationMs: 1000, hinted: true, weak: ['s2'], coached: { stage: 0 }, units: 10,
     })
     expect(out).toEqual({ stage: 1, change: 'up' })
     expect(await db.cards.count()).toBe(2)
     const [a] = await db.attempts.toArray()
     expect(a).toMatchObject({ game: 'cards', chunkId: 'c1', weakSegments: ['s2'] })
+  })
+
+  describe('speed', () => {
+    const past = async (n = 4) => {
+      for (let i = 0; i < n; i++) {
+        await db.attempts.add({ id: `a${i}`, memoryId: 'm1', chunkId: 'c1', game: 'type', accuracy: 1, wpm: 0, durationMs: 20000, hinted: false, words: 10, at: Date.now() - (i + 2) * 3_600_000 })
+      }
+    }
+    // free recall (Easy is possible) so the rating cap for slow games is visible in the stability
+    const run = (durationMs: number) => recordPlay(
+      { memoryId: 'm1', chunkId: 'c1', game: 'type', level: 0, score: 1, segments: [{ segId: 's1', score: 1 }], durationMs, units: 10 }, { stage: 0 },
+    )
+
+    it('a correct but much slower game does not move the chunk up, and its verses are not rated Easy', async () => {
+      await past()
+      const out = await run(60000) // 6 s per word instead of 2
+      expect(out).toEqual({ stage: 0, change: 'same' })
+      expect(usePace.getState().pace).toBe('slower')
+      const slow = (await db.cards.get('s1'))!.card.stability
+      await db.cards.clear()
+      await db.attempts.clear()
+      await past()
+      await run(20000)
+      expect((await db.cards.get('s1'))!.card.stability).toBeGreaterThan(slow)
+    })
+    it('a usual or faster game moves up as before', async () => {
+      await past()
+      expect(await run(20000)).toEqual({ stage: 1, change: 'up' })
+      expect(usePace.getState().pace).toBe('steady')
+      await db.coach.clear()
+      expect(await run(8000)).toEqual({ stage: 1, change: 'up' })
+      expect(usePace.getState().pace).toBe('faster')
+    })
+    it('says nothing without enough history, and ignores games that started after this one', async () => {
+      await past(2)
+      await run(60000)
+      expect(usePace.getState().pace).toBeNull()
+    })
   })
 
   it('free play schedules verses but does not touch the coach ladder', async () => {

@@ -34,6 +34,8 @@ export interface Attempt {
   wpm: number
   durationMs: number
   hinted: boolean
+  /** Words (or gaps, in word order) played: with durationMs it gives the speed. */
+  words?: number
   /** Segments (verses) that needed hints or mistakes: candidates for earlier review. */
   weakSegments?: string[]
   at: number

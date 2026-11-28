@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import Tip from '../components/Tip'
 import { db, newId, type Chunk, type MarkRecord, type Memory } from '../lib/db'
@@ -45,6 +46,7 @@ function Recite({ memory, chunk, marks }: { memory: Memory; chunk: Chunk; marks:
   const verses = chunk.segments.map((seg) => ({ seg, words: seg.text.split(/\s+/).filter(Boolean) }))
   const wordsOf = (segId: string): MarkedWord[] => draft[segId] ?? marks.get(segId)?.words ?? []
   const added = Object.fromEntries(verses.map(({ seg }) => [seg.id, newlyMarked(marks.get(seg.id)?.words ?? [], wordsOf(seg.id))]))
+  const unitsAll = verses.reduce((n, v) => n + v.words.length, 0)
   const totalAdded = Object.values(added).reduce((n, x) => n + x, 0)
 
   const toggle = (segId: string, scorableIndex: number) => setDraft((d) => ({ ...d, [segId]: toggleMark(wordsOf(segId), scorableIndex) }))
@@ -59,10 +61,10 @@ function Recite({ memory, chunk, marks }: { memory: Memory; chunk: Chunk; marks:
     if (retry) return // a retry is only practice
     await db.attempts.add({
       id: newId(), memoryId: memory.id, chunkId: chunk.id, game: 'recite', accuracy: RATE_SCORE[r], wpm: 0,
-      durationMs: Date.now() - startedAt.current, hinted: false, weakSegments: weakIds(segs), at: Date.now(),
+      durationMs: Date.now() - startedAt.current, hinted: false, weakSegments: weakIds(segs), words: unitsAll, at: Date.now(),
     })
     const played = await recordPlay(
-      { memoryId: memory.id, chunkId: chunk.id, game: 'recite', level, segments: segs, score: RATE_SCORE[r] },
+      { memoryId: memory.id, chunkId: chunk.id, game: 'recite', level, segments: segs, score: RATE_SCORE[r], durationMs: Date.now() - startedAt.current, units: unitsAll },
       coached ? { stage } : null,
     )
     if (played) setChange(played.change)
@@ -176,6 +178,7 @@ function Recite({ memory, chunk, marks }: { memory: Memory; chunk: Chunk; marks:
                   {t(totalAdded === 1 ? '{n} word marked' : '{n} words marked', { n: totalAdded })}
                   {change === 'up' ? ` · ${t('harder next time')}` : change === 'down' ? ` · ${t('easier next time')}` : ''}
                 </div>
+                <PaceNote />
                 <RetryButton ids={weakIds(scores)} level={level} />
               </div>
               <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import Tip from '../components/Tip'
 import { db, type Chunk, type Memory } from '../lib/db'
@@ -62,7 +63,7 @@ function Cards({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAga
       memoryId: memory.id, chunkId: chunk.id, game: 'cards', level: 0, segments,
       score: totalWords ? all.reduce((n, d) => n + d.score * d.words, 0) / totalWords : 0,
       durationMs: Date.now() - startedAt.current, hinted: all.some((d) => d.score < 1), weak: weakIds(segments),
-      coached: coachedParam ? { stage } : null,
+      coached: coachedParam ? { stage } : null, units: totalWords,
     })
     if (played) setChange(played.change)
   }
@@ -132,6 +133,7 @@ function Cards({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAga
                   {t(total === 1 ? '{n} verse' : '{n} verses', { n: total })}
                   {change === 'up' ? ` · ${t('harder next time')}` : change === 'down' ? ` · ${t('easier next time')}` : ''}
                 </div>
+                <PaceNote />
                 <RetryButton ids={weak} level={0} />
               </div>
               <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import Tip from '../components/Tip'
 import { db, type Chunk, type Memory } from '../lib/db'
@@ -69,7 +70,7 @@ function Blur({ memory, chunk, focusOf, onAgain }: { memory: Memory; chunk: Chun
     const played = await finishRun({
       memoryId: memory.id, chunkId: chunk.id, game: 'blur', level: 0, segments, score: runScore(all),
       durationMs: Date.now() - startedAt.current, hinted: all.some((d) => d.score < 1), weak: weakIds(segments),
-      coached: coachedParam ? { stage } : null,
+      coached: coachedParam ? { stage } : null, units: all.reduce((n, d) => n + d.words, 0),
     })
     if (played) setChange(played.change)
   }
@@ -144,6 +145,7 @@ function Blur({ memory, chunk, focusOf, onAgain }: { memory: Memory; chunk: Chun
                   {t(total === 1 ? '{n} verse' : '{n} verses', { n: total })}
                   {change === 'up' ? ` · ${t('harder next time')}` : change === 'down' ? ` · ${t('easier next time')}` : ''}
                 </div>
+                <PaceNote />
                 <RetryButton ids={weak} level={0} />
               </div>
               <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">

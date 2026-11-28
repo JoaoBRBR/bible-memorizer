@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Reorder, useDragControls } from 'framer-motion'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import PaceNote from '../components/PaceNote'
 import Tip from '../components/Tip'
 import { db, type Chunk, type Memory, type Segment } from '../lib/db'
 import { useT } from '../lib/i18n'
@@ -82,6 +83,7 @@ function Play({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAgai
     const played = await finishRun({
       memoryId: memory.id, chunkId: chunk.id, game: 'versorder', level: 0, segments, score: s,
       durationMs: Date.now() - startedAt.current, hinted: wasShown, coached: coached ? { stage } : null,
+      units: chunk.segments.reduce((n, s) => n + s.text.split(/\s+/).filter(Boolean).length, 0),
     })
     if (played) setChange(played.change)
   }
@@ -147,6 +149,7 @@ function Play({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAgai
                   {shown ? t('{n} shown', { n: 1 }) : t('Correct!')}
                   {change === 'up' ? ` · ${t('harder next time')}` : change === 'down' ? ` · ${t('easier next time')}` : ''}
                 </div>
+                <PaceNote />
               </div>
               <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
                 {coached ? (

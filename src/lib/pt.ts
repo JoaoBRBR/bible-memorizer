@@ -202,6 +202,10 @@ export const PT: Record<string, string> = {
   'No emoji found.': 'Nenhum emoji encontrado.',
   'Could not load the emojis. Check your connection and try again.': 'Não foi possível carregar os emojis. Verifique a conexão e tente de novo.',
 
+  // pace
+  'Faster than your usual': 'Mais rápido que o seu normal',
+  'Slower than your usual: this needs more practice': 'Mais devagar que o seu normal: isto precisa de mais prática',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

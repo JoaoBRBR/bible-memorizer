@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
+import { chunkOf } from '../lib/scope'
 import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
@@ -50,7 +51,7 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
   useEffect(() => { if (progress !== undefined && level === null) setLevel(forcedLevel ?? progress?.level ?? 0) }, [progress, level, forcedLevel])
 
   if (memory === undefined || progress === undefined || level === null) return <p className="text-muted">{t('Loading…')}</p>
-  const rawChunk = memory?.chunks.find((c) => c.id === chunkId)
+  const rawChunk = chunkOf(memory, chunkId)
   const chunk = rawChunk && restrictChunk(rawChunk, only)
   if (!memory || !chunk) return (
     <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>

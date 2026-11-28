@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { hasChunkOrder } from '../lib/chunkOrder'
-import type { Memory } from '../lib/db'
+import { db, type Memory } from '../lib/db'
+import { canTakeExam, examStatus, examUnlocked } from '../lib/exam'
+import { useSettings } from '../store'
 import { useT } from '../lib/i18n'
 import { describePlan, planFor, planNext, summarizeInfos, useChunkInfos, type ChunkInfo } from '../lib/learning'
 
@@ -31,6 +34,8 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
   const navigate = useNavigate()
   const infos = useChunkInfos(memory.id)
   const [lockedHint, setLockedHint] = useState<string | null>(null)
+  const exams = useLiveQuery(() => db.exams.where('memoryId').equals(memory.id).toArray(), [memory.id])
+  const lang = useSettings((s) => s.lang)
   if (!infos) return <p className="text-muted">{t('Loading…')}</p>
 
   const now = Date.now()
@@ -141,6 +146,36 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
           )
         })}
       </ol>
+
+      {exams && (() => {
+        const cleared = infos.filter((i) => i.cleared).length
+        const unlocked = examUnlocked(infos.map((i) => i.cleared))
+        const status = examStatus(exams)
+        const date = (ms: number) => new Date(ms).toLocaleDateString(lang === 'pt' ? 'pt-BR' : 'en')
+        const open = canTakeExam(unlocked, status)
+        const body = !unlocked
+          ? { icon: '🔒', title: t('Final test'), text: t('Clear every chunk to unlock it ({a}/{b})', { a: cleared, b: infos.length }) }
+          : status.state === 'passed'
+            ? { icon: '👑', title: t('Passed on {date}', { date: date(status.lastPassAt) }), text: t('{score} · {mode} · next test on {next}', { score: `${Math.round(status.score * 100)}%`, mode: status.mode === 'full' ? t('typed in full') : t('first letters'), next: date(status.dueAt) }) }
+            : status.triedToday
+              ? { icon: '🏁', title: t('Final test'), text: t('You already took it today. Come back tomorrow.') }
+              : status.state === 'due'
+                ? { icon: '⏳', title: t('Time to prove it again'), text: t('Your last pass was on {date}.', { date: date(status.lastPassAt) }) }
+                : { icon: '🏁', title: t('Final test'), text: t('Prove that you remember the whole memory.') }
+        return (
+          <button
+            disabled={!open}
+            onClick={() => navigate(`/memory/${memory.id}/exam`)}
+            className={`card flex items-center gap-3 p-4 text-left ${open ? 'card-selected' : 'opacity-80'}`}
+          >
+            <span className="text-3xl" aria-hidden>{body.icon}</span>
+            <span>
+              <span className="block font-black">{body.title}</span>
+              <span className="block text-sm text-muted">{body.text}</span>
+            </span>
+          </button>
+        )
+      })()}
     </div>
   )
 }

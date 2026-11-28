@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { advanceStage, CLEAR_STAGE, isCleared, pickTarget, stageToPlay, stageUrl, tierOf, variantFor, type Candidate, type GameKind, type Reason, type Variant } from './coach'
+import { ALL_CHUNK } from './scope'
 import { countToday, justReachedGoal } from './daily'
 import { db, type Attempt, type CardRecord, type CoachState, type Memory } from './db'
 import { identityT, type TFn } from './lang'
@@ -44,7 +45,7 @@ export async function recordPlay(r: PlayResult, coached: { stage: number } | nul
       // Right but slow: not yet Easy. It needs more practice.
       const score = pace === 'slower' ? Math.min(s.score, 0.9) : s.score
       const card = reviewCard(existing?.card ?? null, ratingFor(score, tier), now)
-      await db.cards.put({ id: s.segId, memoryId: r.memoryId, chunkId: r.chunkId, card, due: card.due.getTime(), updatedAt: now.getTime() })
+      await db.cards.put({ id: s.segId, memoryId: r.memoryId, chunkId: r.chunkId === ALL_CHUNK ? existing?.chunkId ?? r.chunkId : r.chunkId, card, due: card.due.getTime(), updatedAt: now.getTime() })
     }
     if (!coached) return null
     let next = advanceStage(coached.stage, r.score)

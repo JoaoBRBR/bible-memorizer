@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useCoachParams, useContinue, recordPlay } from '../lib/learning'
 import type { SegmentScore } from '../lib/segments'
 import { db, newId, type Chunk, type MarkRecord, type Memory } from '../lib/db'
+import { chunkOf } from '../lib/scope'
 import { afterOrderVerse, markedIndices, saveMarks, useMarks } from '../lib/marks'
 import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
@@ -57,7 +58,7 @@ function OrderPage({ id, chunkId }: { id: string; chunkId: string }) {
   }, [progress, level, forcedLevel])
 
   if (memory === undefined || progress === undefined || marks === undefined || level === null) return <p className="text-muted">{t('Loading…')}</p>
-  const rawChunk = memory?.chunks.find((c) => c.id === chunkId)
+  const rawChunk = chunkOf(memory, chunkId)
   const chunk = rawChunk && restrictChunk(rawChunk, only)
   if (!memory || !chunk) return (
     <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>

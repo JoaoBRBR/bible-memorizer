@@ -9,7 +9,7 @@ const memory = (id: string): Memory => ({
   id, title: `Memory ${id}`, translationId: 'x', translationName: 'X', bookId: 'MAT', bookName: 'Mat', createdAt: 0, updatedAt: 1,
   chunks: [{ id: `${id}-c`, title: 'One', segments: [seg(`${id}-s1`, 1)] }],
 })
-const clear = () => Promise.all([db.memories.clear(), db.attempts.clear(), db.progress.clear(), db.cards.clear(), db.coach.clear(), db.marks.clear()])
+const clear = () => Promise.all([db.memories.clear(), db.attempts.clear(), db.progress.clear(), db.cards.clear(), db.coach.clear(), db.marks.clear(), db.exams.clear()])
 
 beforeEach(clear)
 
@@ -43,6 +43,22 @@ describe('backup', () => {
     expect(vOld.ok).toBe(true)
     if (vOld.ok) await importBackup(vOld.backup)
     expect(await db.marks.count()).toBe(0)
+  })
+
+  it('keeps final test results, and accepts older files without them', async () => {
+    await db.memories.add(memory('a'))
+    await db.exams.add({ id: 'e1', memoryId: 'a', at: 5, mode: 'letters', spotScore: 1, runScore: 0.95, score: 0.96, passed: true })
+    const backup = JSON.parse(JSON.stringify(await exportBackup()))
+    await clear()
+    const v = validateBackup(backup)
+    if (v.ok) await importBackup(v.backup)
+    expect((await db.exams.get('e1'))?.mode).toBe('letters')
+
+    const { exams: _omit, ...old } = backup
+    const vOld = validateBackup(old)
+    expect(vOld.ok).toBe(true)
+    if (vOld.ok) await importBackup(vOld.backup)
+    expect(await db.exams.count()).toBe(0)
   })
 
   it('import replaces what is on the device', async () => {

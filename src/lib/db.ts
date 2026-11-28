@@ -29,7 +29,7 @@ export interface Attempt {
   id: string
   memoryId: string
   chunkId: string
-  game: 'type' | 'letters' | 'fade-type' | 'fade-letters' | 'order' | 'recite' | 'chunks' | 'cards' | 'blur' | 'versorder'
+  game: 'type' | 'letters' | 'fade-type' | 'fade-letters' | 'order' | 'recite' | 'chunks' | 'cards' | 'blur' | 'versorder' | 'exam'
   accuracy: number // 0..1
   wpm: number
   durationMs: number
@@ -83,6 +83,20 @@ export interface MarkRecord {
   updatedAt: number
 }
 
+/** One go at the final test of a memory. */
+export interface ExamResult {
+  id: string
+  memoryId: string
+  at: number
+  mode: 'full' | 'letters'
+  /** Verses asked by reference. */
+  spotScore: number
+  /** The whole memory, chunk by chunk from the titles. */
+  runScore: number
+  score: number
+  passed: boolean
+}
+
 /** A Bible text the user added on this device. Never part of the backup or the public site. */
 export interface UserBible {
   id: string
@@ -100,6 +114,7 @@ class MemorizerDB extends Dexie {
   coach!: Table<CoachState, string>
   marks!: Table<MarkRecord, string>
   userBibles!: Table<UserBible, string>
+  exams!: Table<ExamResult, string>
   constructor() {
     super('memorizer')
     this.version(1).stores({ memories: 'id, updatedAt' })
@@ -116,6 +131,11 @@ class MemorizerDB extends Dexie {
     this.version(6).stores({
       memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at', progress: 'id, memoryId',
       cards: 'id, memoryId, chunkId, due', coach: 'id, memoryId', marks: 'id, memoryId', userBibles: 'id',
+    })
+    this.version(7).stores({
+      memories: 'id, updatedAt', attempts: 'id, memoryId, chunkId, at', progress: 'id, memoryId',
+      cards: 'id, memoryId, chunkId, due', coach: 'id, memoryId', marks: 'id, memoryId', userBibles: 'id',
+      exams: 'id, memoryId, at',
     })
   }
 }

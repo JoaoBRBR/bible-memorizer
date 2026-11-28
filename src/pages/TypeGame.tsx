@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { db, newId } from '../lib/db'
+import { chunkOf } from '../lib/scope'
 import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
@@ -56,7 +57,7 @@ export default function TypeGame() {
   const startedAt = useRef<number | null>(null)
 
   if (memory === undefined) return <p className="text-muted">{t('Loading…')}</p>
-  const rawChunk = memory?.chunks.find((c) => c.id === chunkId)
+  const rawChunk = chunkOf(memory, chunkId)
   const chunk = rawChunk && restrictChunk(rawChunk, only)
   if (!memory || !chunk) return (
     <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>

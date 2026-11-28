@@ -7,6 +7,7 @@ import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import { restrictChunk, weakIds } from '../lib/retry'
 import { db, newId } from '../lib/db'
+import { chunkOf } from '../lib/scope'
 import { useT } from '../lib/i18n'
 import { lettersScore } from '../lib/letters'
 import { initialOf } from '../lib/typing'
@@ -27,7 +28,7 @@ export default function LettersGame() {
   const startedAt = useRef(Date.now())
 
   if (memory === undefined) return <p className="text-muted">{t('Loading…')}</p>
-  const rawChunk = memory?.chunks.find((c) => c.id === chunkId)
+  const rawChunk = chunkOf(memory, chunkId)
   const chunk = rawChunk && restrictChunk(rawChunk, only)
   if (!memory || !chunk) return (
     <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>

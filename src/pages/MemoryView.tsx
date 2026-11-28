@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import IconPicker from '../components/IconPicker'
 import VerseEditor from '../components/VerseEditor'
 import { db, refLabel, type Attempt, type Chunk, type Memory } from '../lib/db'
+import { examStatus } from '../lib/exam'
 import { editSegmentIn, isEdited, revertSegmentIn } from '../lib/edit'
 import { LEVELS } from '../lib/fade'
 import { useT } from '../lib/i18n'
@@ -33,6 +34,7 @@ export default function MemoryView() {
   const navigate = useNavigate()
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const [view, setView] = useState<View>('path')
+  const exams = useLiveQuery(() => db.exams.where('memoryId').equals(id).toArray(), [id])
 
   if (memory === undefined) return <p className="text-muted">{t('Loading…')}</p>
   if (memory === null) return (
@@ -45,7 +47,7 @@ export default function MemoryView() {
     <div className="flex flex-col gap-5 pb-10">
       <Link to="/memories" className="text-blue">← {t('My memories')}</Link>
       <div>
-        <h1 className="text-2xl font-black">{memory.title}</h1>
+        <h1 className="text-2xl font-black">{memory.title}{exams && examStatus(exams).state === 'passed' && <span className="ml-2" title={t('Final test passed')}>👑</span>}</h1>
         <p className="text-sm text-muted">{memory.translationName} · {t(memory.chunks.length === 1 ? '{n} chunk' : '{n} chunks', { n: memory.chunks.length })} · {t(total === 1 ? '{n} verse' : '{n} verses', { n: total })}</p>
       </div>
 
@@ -109,13 +111,14 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
 
   const remove = async () => {
     if (!confirm(t('Delete "{title}"? This cannot be undone.', { title: memory.title }))) return
-    await db.transaction('rw', [db.memories, db.attempts, db.progress, db.cards, db.coach, db.marks], async () => {
+    await db.transaction('rw', [db.memories, db.attempts, db.progress, db.cards, db.coach, db.marks, db.exams], async () => {
       await db.memories.delete(id)
       await db.attempts.where('memoryId').equals(id).delete()
       await db.progress.where('memoryId').equals(id).delete()
       await db.cards.where('memoryId').equals(id).delete()
       await db.coach.where('memoryId').equals(id).delete()
       await db.marks.where('memoryId').equals(id).delete()
+      await db.exams.where('memoryId').equals(id).delete()
     })
     onDeleted()
   }
@@ -153,6 +156,22 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
             ✏️
           </button>
         </div>
+      )}
+
+      {!editMode && memory.chunks.length > 0 && (
+        <section className="card flex flex-col gap-2 p-3">
+          <h2 className="font-extrabold">🌍 {t('Whole memory')}</h2>
+          <p className="text-sm text-muted">{t('Practise the entire memory at once. This is only practice: it is not the final test.')}</p>
+          <div className="flex flex-wrap gap-2">
+            <Link to={`/memory/${memory.id}/fade/all/${fadeVariant}`} className="btn !px-3 !py-1.5 !text-xs">▶ {t('Practice')}</Link>
+            <Link to={`/memory/${memory.id}/order/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔀 {t('Word order')}</Link>
+            <Link to={`/memory/${memory.id}/letters/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔤 {t('First letters')}</Link>
+            <Link to={`/memory/${memory.id}/type/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">⌨ {t('Type it')}</Link>
+            <Link to={`/memory/${memory.id}/recite/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🗣️ {t('Recite')}</Link>
+            <Link to={`/memory/${memory.id}/cards/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🃏 {t('Card by card')}</Link>
+            <Link to={`/memory/${memory.id}/blur/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🌫️ {t('Blur')}</Link>
+          </div>
+        </section>
       )}
 
       {chunks.map((c, ci) => {

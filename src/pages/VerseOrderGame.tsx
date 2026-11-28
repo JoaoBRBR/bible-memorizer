@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import PaceNote from '../components/PaceNote'
 import Tip from '../components/Tip'
 import { db, type Chunk, type Memory, type Segment } from '../lib/db'
+import { chunkOf } from '../lib/scope'
 import { useT } from '../lib/i18n'
 import { finishRun, useCoachParams, useContinue } from '../lib/learning'
 import { shuffleUnsolved, verseScore } from '../lib/order'
@@ -17,7 +18,7 @@ export default function VerseOrderGame() {
   const [run, setRun] = useState(0)
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   if (memory === undefined) return <p className="text-muted">{t('Loading…')}</p>
-  const chunk = memory?.chunks.find((c) => c.id === chunkId)
+  const chunk = chunkOf(memory, chunkId)
   if (!memory || !chunk) return (
     <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>
   )

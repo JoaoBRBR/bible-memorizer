@@ -5,6 +5,7 @@ import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import Tip from '../components/Tip'
 import { db, newId, type Chunk, type MarkRecord, type Memory } from '../lib/db'
+import { chunkOf } from '../lib/scope'
 import { isScorable } from '../lib/fade'
 import { useT } from '../lib/i18n'
 import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
@@ -19,7 +20,7 @@ export default function ReciteGame() {
   const marks = useMarks(id)
   const { retry, only } = useCoachParams()
   if (memory === undefined || marks === undefined) return <p className="text-muted">{t('Loading…')}</p>
-  const raw = memory?.chunks.find((c) => c.id === chunkId)
+  const raw = chunkOf(memory, chunkId)
   if (!memory || !raw) return (
     <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>
   )

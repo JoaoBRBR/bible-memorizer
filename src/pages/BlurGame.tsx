@@ -5,6 +5,7 @@ import PaceNote from '../components/PaceNote'
 import { RetryBanner, RetryButton } from '../components/Retry'
 import Tip from '../components/Tip'
 import { db, type Chunk, type Memory } from '../lib/db'
+import { chunkOf } from '../lib/scope'
 import { useT } from '../lib/i18n'
 import { finishRun, useCoachParams, useContinue } from '../lib/learning'
 import { markedIndices, scorableWords, useMarks } from '../lib/marks'
@@ -23,7 +24,7 @@ export default function BlurGame() {
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
   const marks = useMarks(id)
   if (memory === undefined || marks === undefined) return <p className="text-muted">{t('Loading…')}</p>
-  const raw = memory?.chunks.find((c) => c.id === chunkId)
+  const raw = chunkOf(memory, chunkId)
   if (!memory || !raw) return (
     <div className="flex flex-col gap-3"><Link to="/memories" className="text-blue">← {t('My memories')}</Link><p className="text-red">{t('Chunk not found.')}</p></div>
   )

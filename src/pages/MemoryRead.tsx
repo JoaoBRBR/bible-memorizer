@@ -1,5 +1,7 @@
 import type { Memory, Segment } from '../lib/db'
+import VerseWords from '../components/VerseWords'
 import { isEdited } from '../lib/edit'
+import { hasEmojis } from '../lib/wordEmoji'
 import { useT } from '../lib/i18n'
 
 /** Verse number to show: "5:3" at the start of a chunk or when the chapter changes, otherwise just "4". */
@@ -18,12 +20,12 @@ export default function MemoryRead({ memory }: { memory: Memory }) {
             {chunk.icon && <span className="mr-2">{chunk.icon}</span>}
             {chunk.title}
           </h2>
-          <p className="text-lg leading-8">
+          <p className={`text-lg ${chunk.segments.some(hasEmojis) ? 'leading-10' : 'leading-8'}`}>
             {chunk.segments.map((seg, i) => (
               <span key={seg.id}>
                 <sup className="mr-1 text-xs font-black text-blue">{verseLabel(seg, chunk.segments[i - 1])}</sup>
                 {isEdited(seg) && <span className="mr-1 text-sm text-gold" title={t('Edited')} aria-label={t('Edited')}>✎</span>}
-                {seg.text}{' '}
+                <VerseWords seg={seg} size="small" />{' '}
               </span>
             ))}
           </p>

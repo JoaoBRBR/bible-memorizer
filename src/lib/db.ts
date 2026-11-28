@@ -12,6 +12,8 @@ export interface Segment {
   original: string // text as it came from the memory's translation, to detect/revert edits
   /** Name of the translation the current text was taken from, when it was swapped (collage). */
   source?: string
+  /** Emoji on words, keyed by the word's position among the verse's words (see wordTokens). */
+  emojis?: Record<number, string>
 }
 export interface Chunk { id: string; title: string; icon?: string; segments: Segment[] }
 export interface Memory {

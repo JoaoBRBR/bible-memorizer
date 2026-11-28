@@ -2,7 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import IconPicker from '../components/IconPicker'
+import EmojiSheet from '../components/EmojiSheet'
 import VerseEditor from '../components/VerseEditor'
+import VerseWords from '../components/VerseWords'
 import { db, refLabel, type Attempt, type Chunk, type Memory } from '../lib/db'
 import { examStatus } from '../lib/exam'
 import { editSegmentIn, isEdited, revertSegmentIn } from '../lib/edit'
@@ -10,6 +12,7 @@ import { LEVELS } from '../lib/fade'
 import { useT } from '../lib/i18n'
 import { useChunkInfos } from '../lib/learning'
 import { scorableWords } from '../lib/marks'
+import { emojiAt, hasEmojis, setWordEmoji } from '../lib/wordEmoji'
 import { commitChunks, joinWithPrevious, rangeLabel, setChunkMeta, splitChunk, versesToReset } from '../lib/organize'
 import { useSettings } from '../store'
 import MemoryPath from './MemoryPath'
@@ -88,7 +91,13 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
   const toggleVerses = useSettings((s) => s.toggleVerses)
   const [editing, setEditing] = useState<string | null>(null)
 
+  /** "Emoji on words" mode: verses become blocks of words you can tap. */
+  const [emojiOn, setEmojiOn] = useState(false)
+  const [pickWord, setPickWord] = useState<{ segId: string; index: number; word: string } | null>(null)
+
   const editMode = draft !== null
+  /** Changing the structure (names, chunks, verse text) is off while choosing emojis. */
+  const structural = editMode && !emojiOn
   const chunks = draft ?? memory.chunks
   const editingSeg = chunks.flatMap((c) => c.segments).find((s) => s.id === editing)
   const toggleOpen = (chunkId: string) => setOpen((o) => { const n = new Set(o); n.has(chunkId) ? n.delete(chunkId) : n.add(chunkId); return n })
@@ -100,7 +109,7 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
   const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(memory.chunks)
   const cancel = () => {
     if (dirty && !confirm(t('Discard your changes?'))) return
-    setDraft(null)
+    setDraft(null); setEmojiOn(false); setPickWord(null)
   }
   const save = async () => {
     if (!draft) return
@@ -108,7 +117,7 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
     const n = versesToReset(memory.chunks, named).length
     if (n > 0 && !confirm(t(n === 1 ? '{n} verse will start again from zero, because its words or its chunk changed. Save?' : '{n} verses will start again from zero, because their words or their chunk changed. Save?', { n }))) return
     await commitChunks(id, named)
-    setDraft(null)
+    setDraft(null); setEmojiOn(false); setPickWord(null)
   }
 
   const remove = async () => {
@@ -127,12 +136,12 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
 
   const verse = (s: Chunk['segments'][number]) => (
     <div key={s.id} className="card flex items-start gap-2 p-3">
-      <p className="min-w-0 flex-1">
+      <p className={`min-w-0 flex-1 ${emojiOn || hasEmojis(s) ? 'leading-9' : ''}`}>
         <sup className="mr-2 font-black text-blue" title={refLabel(memory, s)}>{s.chapter}:{s.verse}</sup>
         {isEdited(s) && <span className="mr-1 text-gold" title={s.source ? t('Edited · from {name}', { name: s.source }) : t('Edited')} aria-label={t('Edited')}>✎</span>}
-        {s.text}
+        <VerseWords seg={s} onWord={emojiOn ? (index, word) => setPickWord({ segId: s.id, index, word }) : undefined} />
       </p>
-      {editMode && (
+      {structural && (
         <button className="shrink-0 rounded-lg p-1 text-lg text-muted active:bg-line" onClick={() => setEditing(s.id)} aria-label={t('Edit verse')} title={t('Edit verse')}>✏️</button>
       )}
     </div>
@@ -142,10 +151,19 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
     <div className="flex flex-col gap-5">
       {editMode ? (
         <div className="card flex flex-col gap-2 bg-blue-soft p-3">
-          <p className="text-sm text-blue">{t('Editing: change names and icons, join or split chunks, and edit verses. Progress restarts only for verses whose words or chunk change.')}</p>
-          <div className="flex justify-end gap-2">
-            <button className="btn btn-ghost !px-4 !py-2 !text-sm" onClick={cancel}>{t('Cancel')}</button>
-            <button className="btn !px-4 !py-2 !text-sm" disabled={!dirty} onClick={() => void save()}>{t('Save')}</button>
+          <p className="text-sm text-blue">
+            {emojiOn
+              ? t('Tap a word to put an emoji above it. Emojis never reset your progress.')
+              : t('Editing: change names and icons, join or split chunks, and edit verses. Progress restarts only for verses whose words or chunk change.')}
+          </p>
+          <div className="flex items-center gap-2">
+            <button className={`btn !px-3 !py-2 !text-sm ${emojiOn ? '' : 'btn-ghost'}`} aria-pressed={emojiOn} onClick={() => setEmojiOn((v) => !v)}>
+              😀 {t('Emoji on words')}
+            </button>
+            <span className="ml-auto flex gap-2 border-l-2 border-line pl-3">
+              <button className="btn btn-ghost !px-4 !py-2 !text-sm" onClick={cancel}>{t('Cancel')}</button>
+              <button className="btn !px-4 !py-2 !text-sm" disabled={!dirty} onClick={() => void save()}>{t('Save')}</button>
+            </span>
           </div>
         </div>
       ) : (
@@ -188,11 +206,16 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
         const bests = (['order', 'letters', 'type'] as const).map((g) => [g, best(attempts, c.id, g)] as const).filter(([, v]) => v !== null)
         return (
           <section key={c.id} className="flex flex-col gap-2">
-            {editMode && ci > 0 && (
+            {structural && ci > 0 && (
               <button className="self-start text-sm text-blue" onClick={() => change((d) => joinWithPrevious(d, c.id, memory.bookName))}>⤒ {t('Join with previous')}</button>
             )}
             <div className="card flex flex-col gap-2 bg-green-soft p-2">
-              {editMode ? (
+              {emojiOn ? (
+                <div className="flex items-center gap-2">
+                  {c.icon && <span className="text-xl" aria-hidden>{c.icon}</span>}
+                  <h2 className="min-w-0 flex-1 font-extrabold">{c.title || rangeLabel(memory.bookName, c.segments)}</h2>
+                </div>
+              ) : editMode ? (
                 <div className="flex items-center gap-2">
                   <IconPicker size="sm" value={c.icon} onChange={(icon) => change((d) => setChunkMeta(d, c.id, { icon }))} />
                   <input
@@ -252,7 +275,7 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
             <ul className="flex flex-col">
               {c.segments.map((s, si) => (
                 <li key={s.id} className="flex flex-col">
-                  {editMode && si > 0 && (
+                  {structural && si > 0 && (
                     <button className="my-0.5 block w-full text-center text-xs text-muted hover:text-blue" onClick={() => change((d) => splitChunk(d, c.id, si, memory.bookName))}>✂ {t('split here')}</button>
                   )}
                   <div className={editMode || si === 0 ? '' : 'mt-2'}>{verse(s)}</div>
@@ -264,6 +287,18 @@ function Details({ memory, onDeleted }: { memory: Memory; onDeleted: () => void 
         )
       })}
       {!editMode && <button className="self-start text-red" onClick={() => void remove()}>{t('Delete memory')}</button>}
+      {pickWord && (() => {
+        const seg = chunks.flatMap((c) => c.segments).find((s) => s.id === pickWord.segId)
+        if (!seg) return null
+        return (
+          <EmojiSheet
+            word={pickWord.word.replace(/[^\p{L}\p{N}'’-]/gu, '')}
+            value={emojiAt(seg, pickWord.index)}
+            onPick={(emoji) => change((d) => setWordEmoji(d, pickWord.segId, pickWord.index, emoji))}
+            onClose={() => setPickWord(null)}
+          />
+        )
+      })()}
       {editingSeg && (
         <VerseEditor
           key={editingSeg.id} bookName={memory.bookName} seg={editingSeg} onClose={() => setEditing(null)}

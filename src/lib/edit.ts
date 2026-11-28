@@ -19,6 +19,8 @@ export function editSegmentIn(chunks: Chunk[], segmentId: string, edit: SegmentE
     segments: c.segments.map((s) => {
       if (s.id !== segmentId) return s
       const updated: Segment = { ...s, text, source: text === s.original ? undefined : edit.source }
+      // Emojis are tied to word positions: new words mean they no longer fit.
+      if (text !== s.text) delete updated.emojis
       if (updated.text === s.text && updated.source === s.source) return s
       changed = true
       return updated

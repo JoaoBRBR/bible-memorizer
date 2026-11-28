@@ -264,6 +264,12 @@ export const PT: Record<string, string> = {
   'Practice: the same questions, but nothing is saved and it does not count as the test.': 'Prática: as mesmas perguntas, mas nada é salvo e não conta como o teste.',
   'Try it as it will be in the test.': 'Experimente como será no teste.',
 
+  // emoji on words
+  'Emoji on words': 'Emoji nas palavras',
+  'Tap a word to put an emoji above it. Emojis never reset your progress.': 'Toque em uma palavra para pôr um emoji sobre ela. Emojis nunca zeram seu progresso.',
+  'Emoji for “{word}”': 'Emoji para “{word}”',
+  'Remove emoji': 'Remover emoji',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

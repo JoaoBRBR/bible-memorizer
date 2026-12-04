@@ -15,6 +15,7 @@ import Home from './pages/Home'
 import DailyDone from './pages/DailyDone'
 import About from './pages/About'
 import Suggestions from './pages/Suggestions'
+import Import from './pages/Import'
 import Browse from './pages/Browse'
 import NewMemory from './pages/NewMemory'
 import MemoryView from './pages/MemoryView'
@@ -64,6 +65,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/ideas" element={<Suggestions />} />
+          <Route path="/import" element={<Import />} />
           <Route path="/about" element={<About />} />
           <Route path="/done" element={<DailyDone />} />
           <Route path="/memories" element={<Memories />} />

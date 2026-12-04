@@ -47,7 +47,7 @@ describe('translations', () => {
   it('never translates an English string into itself by accident', () => {
     const same = Object.entries(PT).filter(([en, pt]) => en === pt && /[a-z]{4,}/i.test(en)).map(([en]) => en)
     // allowed: words identical in both languages
-    expect(same.filter((s) => !['Memorizer', 'Backup', 'Normal', 'Hint', 'Check', 'Details', 'Auto'].includes(s))).toEqual([])
+    expect(same.filter((s) => !['Memorizer', 'Backup', 'Normal', 'Link', 'Hint', 'Check', 'Details', 'Auto'].includes(s))).toEqual([])
   })
 })
 

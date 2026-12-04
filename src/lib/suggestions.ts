@@ -10,6 +10,8 @@ import { wordTokens } from './wordEmoji'
  */
 export interface SuggestionChunk { from: number; to: number; title: string; icon: string }
 export interface Anchor {
+  /** When given, the anchor only applies in that chapter (memories can span several). */
+  chapter?: number
   verse: number
   /** Words that earn the emoji. Exact match, or a prefix when the pattern ends with "*". */
   words: string[]
@@ -135,7 +137,7 @@ export function applyAnchors(chunks: Chunk[], anchors: Anchor[]): Chunk[] {
     segments: c.segments.map((seg) => {
       const emojis: Record<number, string> = {}
       const tokens = wordTokens(seg.text)
-      for (const a of anchors.filter((x) => x.verse === seg.verse)) {
+      for (const a of anchors.filter((x) => x.verse === seg.verse && (x.chapter === undefined || x.chapter === seg.chapter))) {
         const hit = tokens.find((t) => t.index !== null && emojis[t.index] === undefined && a.words.some((p) => matches(t.text, p)))
         if (hit && hit.index !== null) emojis[hit.index] = a.emoji
       }

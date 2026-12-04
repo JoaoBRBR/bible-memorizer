@@ -1,7 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from '../lib/nav'
 import { db } from '../lib/db'
 import { useT } from '../lib/i18n'
+import { parseShared } from '../lib/share'
 import { describePlan, planNext, summarizeInfos, useChunkInfos } from '../lib/learning'
 import { startLabel } from './MemoryPath'
 
@@ -10,6 +12,18 @@ export default function Memories() {
   const navigate = useNavigate()
   const memories = useLiveQuery(() => db.memories.orderBy('updatedAt').reverse().toArray())
   const infos = useChunkInfos()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [fileError, setFileError] = useState(false)
+
+  // A memory a friend sent as a file: look at it first, nothing is added until you say so.
+  const openShared = async (file: File) => {
+    try {
+      const shared = parseShared(JSON.parse(await file.text()))
+      if (!shared) throw new Error('not a share')
+      setFileError(false)
+      navigate('/import', { state: { shared } })
+    } catch { setFileError(true) }
+  }
 
   if (memories === undefined || infos === undefined) return <p className="text-muted">{t('Loading…')}</p>
 
@@ -65,7 +79,13 @@ export default function Memories() {
           </Link>
         )
       })}
-      <Link to="/ideas" className="self-center text-sm text-muted underline">✨ {t('Looking for ideas? See suggestions')}</Link>
+      <div className="flex flex-col items-center gap-1">
+        <Link to="/ideas" className="text-sm text-muted underline">✨ {t('Looking for ideas? See suggestions')}</Link>
+        <button className="text-sm text-muted underline" onClick={() => fileInput.current?.click()}>📥 {t('Add a memory a friend sent as a file')}</button>
+        <input ref={fileInput} type="file" accept=".json,application/json" className="hidden"
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void openShared(f) }} />
+        {fileError && <p role="status" className="text-sm text-red">{t('This file is not a Memorizer memory, or it is damaged.')}</p>}
+      </div>
     </div>
   )
 }

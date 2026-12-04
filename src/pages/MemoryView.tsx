@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { Link, useNavigate } from '../lib/nav'
 import IconPicker from '../components/IconPicker'
 import ListenButton from '../components/ListenButton'
+import ShareSheet from '../components/ShareSheet'
 import EmojiSheet from '../components/EmojiSheet'
 import VerseEditor from '../components/VerseEditor'
 import VerseWords from '../components/VerseWords'
@@ -49,6 +50,7 @@ export default function MemoryView() {
   const rootRef = useRef<HTMLDivElement>(null)
   const settled = useRef(false) // false while the saved scroll position is being restored
   const [slide, setSlide] = useState<'left' | 'right' | null>(null)
+  const [sharing, setSharing] = useState(false)
   /** Details is being edited: a stray swipe must not throw the changes away. */
   const [editingDetails, setEditingDetails] = useState(false)
   const exams = useLiveQuery(() => db.exams.where('memoryId').equals(id).toArray(), [id])
@@ -101,8 +103,14 @@ export default function MemoryView() {
   return (
     <div ref={rootRef} className="flex min-h-[75dvh] touch-pan-y flex-col gap-5 pb-10" {...swipe}>
       <Link to="/memories" className="text-blue">← {t('My memories')}</Link>
-      <div>
-        <h1 className="text-2xl font-black">{memory.title}{exams && examStatus(exams).state === 'passed' && <span className="ml-2" title={t('Final test passed')}>👑</span>}</h1>
+      <div className="relative">
+        <button
+          className="absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-full text-lg active:bg-line"
+          onClick={() => setSharing(true)} aria-label={t('Share this memory')} title={t('Share this memory')}
+        >
+          📤
+        </button>
+        <h1 className="pr-10 text-2xl font-black">{memory.title}{exams && examStatus(exams).state === 'passed' && <span className="ml-2" title={t('Final test passed')}>👑</span>}</h1>
         <p className="text-sm text-muted">{memory.translationName} · {t(memory.chunks.length === 1 ? '{n} chunk' : '{n} chunks', { n: memory.chunks.length })} · {t(total === 1 ? '{n} verse' : '{n} verses', { n: total })} · {t('{n} words', { n: words })}</p>
       </div>
 
@@ -125,6 +133,7 @@ export default function MemoryView() {
         {view === 'details' && <Details memory={memory} onDeleted={() => navigate('/memories', { replace: true })} onEditingChange={setEditingDetails} />}
         {view === 'read' && <MemoryRead memory={memory} />}
       </div>
+      {sharing && <ShareSheet memory={memory} onClose={() => setSharing(false)} />}
     </div>
   )
 }

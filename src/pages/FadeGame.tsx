@@ -1,6 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Link, useNavigate } from '../lib/nav'
+import { showPath } from '../lib/viewState'
+import { exitTarget } from '../lib/navPlan'
 import { db, newId, type Chunk, type Memory } from '../lib/db'
 import { EndSound, playSound } from '../lib/sound'
 import { chunkOf } from '../lib/scope'
@@ -86,7 +89,7 @@ function FadePage({ id, chunkId, variant }: { id: string; chunkId: string; varia
   return (
     <div className="flex flex-col gap-4 pb-44">
       <div className="flex items-center gap-3">
-        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
+        <Link to={exitTarget(memory.id)} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
         {coached ? <GameBadge emoji={variant === 'type' ? '⌨️' : '✍️'} name={variant === 'type' ? t('Type the words') : t('Type the first letters')} /> : (
         <div className="flex flex-1 rounded-xl border-2 border-line p-0.5 text-center text-sm">
           {(['type', 'letters'] as const).map((v) => (

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from '../lib/nav'
 import InstallCard from '../components/InstallCard'
 import SettingsSheet from '../components/SettingsSheet'
 import StreakCard from '../components/StreakCard'

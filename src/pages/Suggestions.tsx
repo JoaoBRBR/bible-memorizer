@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from '../lib/nav'
 import VerseWords from '../components/VerseWords'
 import { addSuggestion, suggestionRef } from '../lib/addSuggestion'
 import { loadIndex, loadTranslation, type Translation, type TranslationInfo } from '../lib/bible'

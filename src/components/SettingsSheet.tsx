@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '../lib/nav'
 import BackupSection from './BackupSection'
 import MyTextsSection from './MyTextsSection'
 import { GOAL_OPTIONS } from '../lib/daily'

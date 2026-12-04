@@ -1,6 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Link } from '../lib/nav'
+import { showPath } from '../lib/viewState'
+import { exitTarget } from '../lib/navPlan'
 import GameBadge from '../components/GameBadge'
 import WordSlot from '../components/WordSlot'
 import Tip from '../components/Tip'
@@ -80,7 +83,7 @@ export default function LettersGame() {
     <div className="flex flex-col gap-4 pb-32">
       {done && <EndSound passed={passed} />}
       <div className="flex items-center gap-3">
-        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
+        <Link to={exitTarget(memory.id)} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
         <div className="h-3 flex-1 overflow-hidden rounded-full bg-line">
           <div className="h-full rounded-full bg-green transition-all" style={{ width: `${pct}%` }} />
         </div>
@@ -148,13 +151,13 @@ export default function LettersGame() {
               <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
                 {coached ? (
                   <>
-                    <Link to={`/memory/${memory.id}`} className="btn btn-ghost">{t('Path')}</Link>
+                    <Link to={`/memory/${memory.id}`} onClick={() => showPath(memory.id)} className="btn btn-ghost">{t('Path')}</Link>
                     <button className="btn" onClick={() => void goNext()}>{t('Continue')}</button>
                   </>
                 ) : (
                   <>
                     <button className="btn btn-ghost" onClick={again}>{t('Retry')}</button>
-                    <Link to={`/memory/${memory.id}`} className="btn">{t('Done')}</Link>
+                    <Link to={exitTarget(memory.id)} className="btn">{t('Done')}</Link>
                   </>
                 )}
               </div>

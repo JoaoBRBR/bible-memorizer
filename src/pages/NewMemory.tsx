@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
+import { Link, useNavigate } from '../lib/nav'
 import { getBook, loadTranslation, type Translation } from '../lib/bible'
 import { autoBreaks, splitAt } from '../lib/chunking'
 import { chunkLabel, saveMemory, selectionToVerses } from '../lib/memory'

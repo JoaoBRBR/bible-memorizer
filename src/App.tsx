@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
+import { NavLink } from './lib/nav'
 import { useT } from './lib/i18n'
 import { applyTheme } from './lib/theme'
 import { useUnlockAudio } from './lib/sound'

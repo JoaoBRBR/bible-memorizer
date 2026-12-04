@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from '../lib/nav'
 import { db } from '../lib/db'
 import { useT } from '../lib/i18n'
 import { describePlan, planNext, summarizeInfos, useChunkInfos } from '../lib/learning'

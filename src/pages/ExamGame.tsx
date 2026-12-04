@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { Link } from '../lib/nav'
+import { exitTarget } from '../lib/navPlan'
 import { db, newId, type Memory } from '../lib/db'
 import { EXAM_PASS, SPOT_COUNT, canTakeExam, examOutcome, examStatus, examUnlocked, gradeAnswer, pickSpots, type ExamMode, type Spot } from '../lib/exam'
 import { FREE_HINTS, HINT_COST, extraHints, hintPenalty, maskedWord, maxHints, revealedAfter, scoreWithHints } from '../lib/examHints'
@@ -44,7 +46,7 @@ export default function ExamGame() {
 
   const unlocked = examUnlocked(infos.map((i) => i.cleared))
   const status = examStatus(exams)
-  const back = <Link to={`/memory/${memory.id}`} className="text-blue">← {memory.title}</Link>
+  const back = <Link to={exitTarget(memory.id)} className="text-blue">← {memory.title}</Link>
   const date = (ms: number) => new Date(ms).toLocaleDateString(lang === 'pt' ? 'pt-BR' : 'en')
 
   if (!unlocked) return <div className="flex flex-col gap-3">{back}<p className="text-muted">{t('The final test opens when every chunk has been cleared on the Path.')}</p></div>
@@ -98,7 +100,7 @@ function Exam({ memory, practice = null }: { memory: Memory; practice?: Practice
 
   const header = (
     <div className="flex items-center gap-3">
-      <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
+      <Link to={exitTarget(memory.id)} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
       <p className="text-sm uppercase tracking-widest text-muted">{practice === 'spots' ? `📍 ${t('Spot checks')}` : `🏁 ${t('Final test')}`}{practice ? ` · ${t('practice')}` : ''}</p>
     </div>
   )
@@ -143,7 +145,7 @@ function Exam({ memory, practice = null }: { memory: Memory; practice?: Practice
         </ul>
         <div className="fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-10 border-t-2 border-line bg-surface px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
           <div className="mx-auto flex max-w-2xl gap-3">
-            <Link to={`/memory/${memory.id}`} className="btn flex-1">{t('Done')}</Link>
+            <Link to={exitTarget(memory.id)} className="btn flex-1">{t('Done')}</Link>
           </div>
         </div>
       </div>

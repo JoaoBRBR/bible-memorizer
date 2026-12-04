@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { Link, useNavigate } from '../lib/nav'
 import IconPicker from '../components/IconPicker'
 import EmojiSheet from '../components/EmojiSheet'
 import VerseEditor from '../components/VerseEditor'
@@ -12,6 +13,8 @@ import { LEVELS } from '../lib/fade'
 import { useT } from '../lib/i18n'
 import { useChunkInfos } from '../lib/learning'
 import { tabAfterSwipe, useSwipe } from '../lib/swipe'
+import { isSessionPath, pathOf } from '../lib/navPlan'
+import { forgetView, getView, restoreScroll, saveView } from '../lib/viewState'
 import { scorableWords } from '../lib/marks'
 import { emojiAt, hasEmojis, setWordEmoji } from '../lib/wordEmoji'
 import { commitChunks, joinWithPrevious, rangeLabel, setChunkMeta, splitChunk, versesToReset } from '../lib/organize'
@@ -38,13 +41,48 @@ export default function MemoryView() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const memory = useLiveQuery(() => db.memories.get(id).then((m) => m ?? null), [id])
-  const [view, setView] = useState<View>('path')
+  // Coming back from a game (or anywhere): the same tab, and the same spot in it.
+  const initial = useRef(getView(id))
+  const [view, setView] = useState<View>(() => initial.current?.tab ?? 'path')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const settled = useRef(false) // false while the saved scroll position is being restored
   const [slide, setSlide] = useState<'left' | 'right' | null>(null)
   /** Details is being edited: a stray swipe must not throw the changes away. */
   const [editingDetails, setEditingDetails] = useState(false)
   const exams = useLiveQuery(() => db.exams.where('memoryId').equals(id).toArray(), [id])
 
-  const goTo = (next: View, from: 'left' | 'right' | null = null) => { setSlide(from); setView(next) }
+  const goTo = (next: View, from: 'left' | 'right' | null = null) => {
+    setSlide(from); setView(next)
+    saveView(id, { tab: next, scroll: 0 })
+    document.querySelector('main')?.scrollTo(0, 0)
+  }
+
+  // Remember how far this memory is scrolled; closing a game then lands you on the same spot.
+  useLayoutEffect(() => {
+    const main = document.querySelector('main')
+    if (!main) return
+    const onScroll = () => { if (settled.current && rootRef.current?.isConnected) saveView(id, { scroll: main.scrollTop }) }
+    main.addEventListener('scroll', onScroll, { passive: true })
+    return () => main.removeEventListener('scroll', onScroll)
+  }, [id])
+
+  // Leaving for a game: keep the spot, so closing the game brings you back. Leaving for anywhere else: forget it,
+  // so the next visit starts fresh at the top of the Path.
+  useLayoutEffect(() => () => {
+    const path = pathOf(window.location.hash.replace(/^#/, ''))
+    if (!isSessionPath(path) && !path.startsWith(`/memory/${id}`)) forgetView(id)
+  }, [id])
+
+  // Once the memory has loaded, scroll back to where you were (or to the top for a first visit).
+  const loaded = memory !== undefined
+  useEffect(() => {
+    if (!loaded) return
+    const main = document.querySelector('main')
+    const target = initial.current?.scroll ?? 0
+    if (!main || target <= 0) { main?.scrollTo(0, 0); settled.current = true; return }
+    settled.current = false
+    return restoreScroll(main, target, 1500, () => { settled.current = true })
+  }, [loaded, id])
   const swipe = useSwipe((dir) => {
     const next = tabAfterSwipe(TABS.map((x) => x.id), view, dir)
     if (next) goTo(next, dir) // swiping left: the new tab comes in from the right
@@ -59,7 +97,7 @@ export default function MemoryView() {
   const words = memory.chunks.reduce((n, c) => n + c.segments.reduce((m, s) => m + scorableWords(s.text).length, 0), 0)
 
   return (
-    <div className="flex min-h-[75dvh] touch-pan-y flex-col gap-5 pb-10" {...swipe}>
+    <div ref={rootRef} className="flex min-h-[75dvh] touch-pan-y flex-col gap-5 pb-10" {...swipe}>
       <Link to="/memories" className="text-blue">← {t('My memories')}</Link>
       <div>
         <h1 className="text-2xl font-black">{memory.title}{exams && examStatus(exams).state === 'passed' && <span className="ml-2" title={t('Final test passed')}>👑</span>}</h1>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { Route, Routes, useParams } from 'react-router-dom'
+import { Link, useNavigate } from '../lib/nav'
 import { getBook, getVerses, type Book, isOldTestament, loadIndex, loadTranslation, type Translation, type TranslationInfo } from '../lib/bible'
 import { countInChapter, formatSelection } from '../lib/selection'
 import { useT } from '../lib/i18n'

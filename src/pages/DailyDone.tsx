@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Link, useNavigate } from '../lib/nav'
 import StreakCard from '../components/StreakCard'
 import { countToday } from '../lib/daily'
 import { db } from '../lib/db'

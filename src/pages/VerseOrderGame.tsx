@@ -1,7 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Reorder, useDragControls } from 'framer-motion'
 import { useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Link } from '../lib/nav'
+import { showPath } from '../lib/viewState'
+import { exitTarget } from '../lib/navPlan'
 import PaceNote from '../components/PaceNote'
 import Tip from '../components/Tip'
 import { db, type Chunk, type Memory, type Segment } from '../lib/db'
@@ -28,7 +31,7 @@ export default function VerseOrderGame() {
   )
   if (chunk.segments.length < 2) return (
     <div className="flex flex-col gap-3">
-      <Link to={`/memory/${memory.id}`} className="text-blue">← {memory.title}</Link>
+      <Link to={exitTarget(memory.id)} className="text-blue">← {memory.title}</Link>
       <p className="text-muted">{t('This chunk has only one verse, so there is nothing to put in order.')}</p>
     </div>
   )
@@ -122,7 +125,7 @@ function Play({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAgai
     <div className="flex flex-col gap-4 pb-44">
       {finished && <EndSound passed={passed} />}
       <div className="flex items-center gap-3">
-        <Link to={`/memory/${memory.id}`} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
+        <Link to={exitTarget(memory.id)} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
         <p className="text-sm uppercase tracking-widest text-muted">{t('Verse order')}</p>
         {coached && <span className="ml-auto shrink-0 rounded-xl bg-blue-soft px-2.5 py-1 text-sm font-black text-blue">↕️ {t('Verse order')}</span>}
       </div>
@@ -162,13 +165,13 @@ function Play({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAgai
               <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
                 {coached ? (
                   <>
-                    <Link to={`/memory/${memory.id}`} className="btn btn-ghost">{t('Path')}</Link>
+                    <Link to={`/memory/${memory.id}`} onClick={() => showPath(memory.id)} className="btn btn-ghost">{t('Path')}</Link>
                     <button className="btn" onClick={() => void goNext()}>{t('Continue')}</button>
                   </>
                 ) : (
                   <>
                     <button className="btn btn-ghost" onClick={onAgain}>{t('Again')}</button>
-                    <Link to={`/memory/${memory.id}`} className="btn">{t('Done')}</Link>
+                    <Link to={exitTarget(memory.id)} className="btn">{t('Done')}</Link>
                   </>
                 )}
               </div>

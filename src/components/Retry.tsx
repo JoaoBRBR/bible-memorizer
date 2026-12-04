@@ -1,4 +1,5 @@
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { useNavigate } from '../lib/nav'
 import { useT } from '../lib/i18n'
 import { useCoachParams } from '../lib/learning'
 import { retryUrl } from '../lib/retry'

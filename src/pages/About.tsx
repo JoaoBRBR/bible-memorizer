@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '../lib/nav'
 import { useT } from '../lib/i18n'
 
 /** Credits and licences for the Bible texts bundled with the app. */

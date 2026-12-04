@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from '../lib/nav'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { hasChunkOrder } from '../lib/chunkOrder'
 import { db, type Memory } from '../lib/db'
@@ -83,7 +83,7 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
           return (
             <li key={info.chunkId} className="flex w-44 flex-col items-center" style={{ transform: `translateX(${offset}px)` }}>
               {isCurrent && (
-                <div className="mb-2 animate-bounce rounded-xl border-2 border-line bg-surface px-3 py-1 text-sm font-black uppercase tracking-wider text-green-dark shadow-[0_2px_0_var(--color-line)]">
+                <div className={`${info.mastery >= MASTERED ? 'mb-7' : 'mb-2'} animate-bounce rounded-xl border-2 border-line bg-surface px-3 py-1 text-sm font-black uppercase tracking-wider text-green-dark shadow-[0_2px_0_var(--color-line)]`}>
                   {label}
                 </div>
               )}
@@ -120,7 +120,7 @@ export default function MemoryPath({ memory }: { memory: Memory }) {
                 >
                   {info.locked ? '🔒' : i + 1}
                 </span>
-                {info.mastery >= MASTERED && <span className="absolute -right-1 -top-1 text-2xl" aria-label={t('Memorized')}>👑</span>}
+                {info.mastery >= MASTERED && <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 text-2xl leading-none" aria-label={t('Memorized')}>👑</span>}
                 {due && <span className="absolute -right-1 top-0 h-5 w-5 rounded-full border-2 border-white bg-red" aria-label={t('Due for review')} />}
               </button>
               </div>

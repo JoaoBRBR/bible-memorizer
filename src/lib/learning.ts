@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { useNavigate } from './nav'
 import { advanceStage, CLEAR_STAGE, isCleared, pickTarget, stageToPlay, stageUrl, tierOf, variantFor, type Candidate, type GameKind, type Reason, type Variant } from './coach'
 import { ALL_CHUNK } from './scope'
 import { countToday, justReachedGoal } from './daily'

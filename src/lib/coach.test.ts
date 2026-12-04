@@ -21,7 +21,7 @@ describe('bands', () => {
   })
   it('the first band includes recognition (word order)', () => expect(BANDS[0].some((v) => v.game === 'order')).toBe(true))
   it('game levels never go down inside a game as the bands rise', () => {
-    for (const game of ['order', 'fade-letters', 'fade-type', 'choose'] as const) {
+    for (const game of ['order', 'fade-letters', 'fade-type', 'choose', 'next'] as const) {
       const levels = BANDS.flatMap((b) => b.filter((v) => v.game === game).map((v) => v.level))
       expect([...levels]).toEqual([...levels].sort((a, b) => a - b))
     }
@@ -47,6 +47,20 @@ describe('pick the word in the ladder', () => {
   })
   it('has its own route', () => {
     expect(stageUrl('m', 'c', 2, BANDS[2].findIndex((v) => v.game === 'choose'))).toBe('/memory/m/choose/c?coach=1&stage=2&level=2')
+  })
+})
+
+describe('what comes next in the ladder', () => {
+  it('climbs from picking to first letters to typing to saying it, one level per stage', () => {
+    const levels = [2, 3, 4, 5, 6].map((stage) => BANDS[stage].find((x) => x.game === 'next')?.level)
+    expect(levels).toEqual([0, 1, 2, 3, 3])
+  })
+  it('asks more of you as the level rises', () => {
+    expect([0, 1, 2, 3].map((l) => tierOf('next', l))).toEqual([1, 2, 3, 3])
+    expect(BANDS[MAX_STAGE].every((v) => tierOf(v.game, v.level) === 3)).toBe(true)
+  })
+  it('has its own route', () => {
+    expect(stageUrl('m', 'c', 4, BANDS[4].findIndex((v) => v.game === 'next'))).toBe('/memory/m/next/c?coach=1&stage=4&level=2')
   })
 })
 

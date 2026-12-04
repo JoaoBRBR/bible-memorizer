@@ -250,6 +250,7 @@ function Details({ memory, onDeleted, onEditingChange }: { memory: Memory; onDel
             <Link to={`/memory/${memory.id}/fade/all/${fadeVariant}`} className="btn !px-3 !py-1.5 !text-xs">▶ {t('Practice')}</Link>
             <Link to={`/memory/${memory.id}/order/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔀 {t('Word order')}</Link>
             <Link to={`/memory/${memory.id}/choose/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🎯 {t('Pick the word')}</Link>
+            {memory.chunks.reduce((n, c) => n + c.segments.length, 0) > 1 && <Link to={`/memory/${memory.id}/next/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">➡️ {t('What comes next?')}</Link>}
             <Link to={`/memory/${memory.id}/letters/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔤 {t('First letters')}</Link>
             <Link to={`/memory/${memory.id}/type/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">⌨ {t('Type it')}</Link>
             <Link to={`/memory/${memory.id}/recite/all`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🗣️ {t('Recite')}</Link>
@@ -319,6 +320,7 @@ function Details({ memory, onDeleted, onEditingChange }: { memory: Memory; onDel
                       <div className="flex flex-wrap gap-2">
                         <Link to={`/memory/${memory.id}/order/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔀 {t('Word order')}</Link>
                         <Link to={`/memory/${memory.id}/choose/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🎯 {t('Pick the word')}</Link>
+                        {(c.segments.length > 1 || memory.chunks[0]?.id !== c.id) && <Link to={`/memory/${memory.id}/next/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">➡️ {t('What comes next?')}</Link>}
                         <Link to={`/memory/${memory.id}/letters/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🔤 {t('First letters')}</Link>
                         <Link to={`/memory/${memory.id}/type/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">⌨ {t('Type it')}</Link>
                         <Link to={`/memory/${memory.id}/recite/${c.id}`} className="btn btn-blue !px-3 !py-1.5 !text-xs">🗣️ {t('Recite')}</Link>

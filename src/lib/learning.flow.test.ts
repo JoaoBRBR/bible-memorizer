@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { CLEAR_STAGE } from './coach'
+import { BANDS, CLEAR_STAGE } from './coach'
 import { db, type Memory } from './db'
 import { usePace } from './pace'
 import { finishRun, loadChunkInfos, loadPlan, planFor, recordPlay } from './learning'
@@ -113,6 +113,17 @@ describe('learning flow', () => {
     expect(planFor(at(small)).variant.game).not.toBe('versorder')
     expect(planFor(at(big)).variant.game).toBe('versorder')
     expect(planFor(at(big)).url).toBe('/memory/m1/verses/c1?coach=1&stage=1&level=0')
+  })
+
+  it('never starts "what comes next" where nothing comes before: only the first verse of a one-verse memory', async () => {
+    const [first, second] = await loadChunkInfos('m1') // c1 has two verses, c2 has one and follows c1
+    expect(first.transitions).toBe(1) // verse 2 follows verse 1 (verse 1 itself follows nothing)
+    expect(second.transitions).toBe(1) // its single verse follows the last verse of chunk 1
+    const nextStage = (info: typeof first, stage: number) => ({ ...info, stage, plays: 0, retention: null })
+    expect(planFor(nextStage(second, 2)).variant.game).toBe('order') // plays 0 is the first variant: unaffected
+    const lonely = { ...first, transitions: 0, stage: 2, plays: BANDS[2].findIndex((v) => v.game === 'next'), retention: null }
+    expect(planFor(lonely).variant.game).not.toBe('next')
+    expect(planFor({ ...lonely, transitions: 1 }).variant.game).toBe('next')
   })
 
   it('a finished run records an attempt and schedules the verses', async () => {

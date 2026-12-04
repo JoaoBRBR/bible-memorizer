@@ -67,6 +67,8 @@ export interface ChunkInfo extends Candidate {
   stage: number
   /** Coached games so far (rotates the game variant). */
   plays: number
+  /** Verses of this chunk that follow another verse of the memory (what comes next? needs at least one). */
+  transitions: number
   /** Mean chance of remembering over reviewed verses, or null if none reviewed. */
   retention: number | null
   /** Has this chunk passed the bar that unlocks the next one? */
@@ -101,6 +103,7 @@ export function computeChunkInfos(memories: Memory[], cards: CardRecord[], coach
         plays: coachByChunk.get(chunk.id)?.plays ?? 0,
         retention: recs.length ? recs.reduce((n, r) => n + retrievability(r.card, now), 0) / recs.length : null,
         // Locked until the chunk before it is cleared. Practising it freely saves progress but doesn't unlock it.
+        transitions: total - 1 + (ci > 0 ? 1 : 0),
         locked: ci > 0 && !clearedChunk(m.chunks[ci - 1].id),
         cleared: clearedChunk(chunk.id),
         stepsToClear: clearedChunk(chunk.id) ? 0 : Math.max(0, CLEAR_STAGE - (coachByChunk.get(chunk.id)?.stage ?? 0)),
@@ -130,7 +133,8 @@ export function planFor(info: ChunkInfo, reason: Reason = info.learned ? 'practi
   return { url: stageUrl(info.memoryId, info.chunkId, stage, plays), info, reason, stageLabelIndex: stage, variant: variantFor(stage, plays) }
 }
 
-const fits = (v: Variant, info: Pick<ChunkInfo, 'segmentCount'>) => v.game !== 'versorder' || info.segmentCount >= 2
+const fits = (v: Variant, info: Pick<ChunkInfo, 'segmentCount' | 'transitions'>) =>
+  (v.game !== 'versorder' || info.segmentCount >= 2) && (v.game !== 'next' || info.transitions >= 1)
 
 /** The best thing to do next, in one memory or (without `memoryId`) across everything. */
 export function planNext(infos: ChunkInfo[], now = new Date()): Plan | null {

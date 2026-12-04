@@ -364,6 +364,23 @@ export const PT: Record<string, string> = {
   'Not now': 'Agora não',
   'Add a memory a friend sent as a file': 'Adicionar uma memória que um amigo enviou como arquivo',
 
+  // what comes next
+  'What comes next?': 'O que vem depois?',
+  'Which verse comes next?': 'Qual versículo vem depois?',
+  'pick the next verse': 'escolha o próximo versículo',
+  'first letters of the next verse': 'primeiras letras do próximo versículo',
+  'type how it begins': 'digite como ele começa',
+  'say the next verse': 'diga o próximo versículo',
+  'What comes next · pick it': 'O que vem depois · escolha',
+  'What comes next · first letters': 'O que vem depois · primeiras letras',
+  'What comes next · type it': 'O que vem depois · digite',
+  'What comes next · say it': 'O que vem depois · diga',
+  'You see the end of a verse. What does the next verse start with?': 'Você vê o fim de um versículo. Com o que o próximo começa?',
+  'It starts with': 'Começa com',
+  'First letters of the next verse…': 'Primeiras letras do próximo versículo…',
+  'How does the next verse begin?': 'Como o próximo versículo começa?',
+  'Nothing comes before the first verse of a memory, so there is nothing to ask here.': 'Nada vem antes do primeiro versículo de uma memória, então não há o que perguntar aqui.',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

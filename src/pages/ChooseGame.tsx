@@ -78,7 +78,7 @@ function ChoosePage({ id, chunkId }: { id: string; chunkId: string }) {
     <div className="flex flex-col gap-4 pb-80">
       <div className="flex items-center gap-3">
         <Link to={exitTarget(memory.id)} className="text-2xl text-muted" aria-label={t('Close')}>✕</Link>
-        <p className="text-sm uppercase tracking-widest text-muted">{t('Pick the word')}</p>
+        {!coached && <p className="text-sm uppercase tracking-widest text-muted">{t('Pick the word')}</p>}
         <GameBadge emoji="🎯" name={t('Pick the word')} />
       </div>
       <div>

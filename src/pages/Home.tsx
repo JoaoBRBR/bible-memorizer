@@ -10,6 +10,7 @@ import { db } from '../lib/db'
 import { useT } from '../lib/i18n'
 import { describePlan, planNext, summarizeInfos, useChunkInfos } from '../lib/learning'
 import { useGoalDays } from '../lib/goal'
+import { useWeakSpots } from '../lib/weakSpots'
 import { computeStreak } from '../lib/streak'
 import { useSettings } from '../store'
 
@@ -22,6 +23,7 @@ export default function Home() {
   const times = useLiveQuery(() => db.attempts.orderBy('at').keys() as Promise<number[]>)
   const goal = useSettings((s) => s.dailyGoal)
   const cards = useLiveQuery(() => db.cards.toArray())
+  const weak = useWeakSpots()
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   if (infos === undefined || times === undefined) return <p className="text-muted">{t('Loading…')}</p>
@@ -70,6 +72,9 @@ export default function Home() {
               </div>
             </div>
           </div>
+          {weak && weak.length > 0 && (
+            <Link to="/weak" className="btn btn-blue w-full !py-3.5">🎯 {t('Fix my weak spots')} · {t(weak.length === 1 ? '{n} verse' : '{n} verses', { n: weak.length })}</Link>
+          )}
           <DueForecast dueTimes={dueTimes} />
           <Link to="/memories" className="btn btn-blue w-full !py-4 !text-lg">📜 {t('My memories')}</Link>
         </>

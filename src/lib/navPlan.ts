@@ -17,8 +17,8 @@ export function planNavigation(fromPath: string, toPath: string): NavAction {
 
 // ——— where a game session was started from, so closing it brings you back there
 
-const SESSION = /^\/memory\/[^/]+\/(type|letters|fade|order|choose|next|recite|cards|blur|verses|exam|chunks)(\/|$)/
-/** Game pages, and the "daily goal reached" screen that sits between games. */
+const SESSION = /^(\/memory\/[^/]+\/(type|letters|fade|order|choose|next|recite|cards|blur|verses|exam|chunks)(\/|$)|\/weak$)/
+/** Game pages (including the weak-spots session), and the "daily goal reached" screen between games. */
 export const isSessionPath = (path: string) => SESSION.test(path) || path === '/done'
 
 let origin: string | null = null

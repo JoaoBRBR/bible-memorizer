@@ -381,6 +381,18 @@ export const PT: Record<string, string> = {
   'How does the next verse begin?': 'Como o próximo versículo começa?',
   'Nothing comes before the first verse of a memory, so there is nothing to ask here.': 'Nada vem antes do primeiro versículo de uma memória, então não há o que perguntar aqui.',
 
+  // weak spots
+  'Fix my weak spots': 'Corrigir meus pontos fracos',
+  'Weak spots': 'Pontos fracos',
+  'No weak spots right now': 'Nenhum ponto fraco agora',
+  'Everything you have practised is holding up. Come back when some verses start to fade.': 'Tudo o que você praticou está firme. Volte quando alguns versículos começarem a esmaecer.',
+  'The verses you tend to forget or needed help with, from all your memories.': 'Os versículos que você costuma esquecer ou em que precisou de ajuda, de todas as suas memórias.',
+  'Say each verse out loud, then check. Verses you forget come round once more at the end.': 'Diga cada versículo em voz alta e depois confira. Os que você esquecer voltam mais uma vez no final.',
+  'second try': 'segunda tentativa',
+  '{n} verse stronger': '{n} versículo mais forte',
+  '{n} verses stronger': '{n} versículos mais fortes',
+  '{a} of {b} remembered': '{a} de {b} lembrados',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

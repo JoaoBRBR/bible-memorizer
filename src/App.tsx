@@ -31,6 +31,7 @@ import VerseOrderGame from './pages/VerseOrderGame'
 import ExamGame from './pages/ExamGame'
 import ChooseGame from './pages/ChooseGame'
 import NextGame from './pages/NextGame'
+import WeakSpotsGame from './pages/WeakSpotsGame'
 
 const tab = ({ isActive }: { isActive: boolean }) =>
   `flex-1 flex flex-col items-center gap-1 py-2 rounded-xl border-2 text-xs uppercase tracking-wider ${
@@ -67,6 +68,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/ideas" element={<Suggestions />} />
           <Route path="/import" element={<Import />} />
+          <Route path="/weak" element={<WeakSpotsGame />} />
           <Route path="/about" element={<About />} />
           <Route path="/done" element={<DailyDone />} />
           <Route path="/memories" element={<Memories />} />

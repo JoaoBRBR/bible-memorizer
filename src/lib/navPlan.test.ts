@@ -23,7 +23,7 @@ describe('paths', () => {
     expect(isHome('/memories')).toBe(false)
   })
   it('knows which pages are a game session', () => {
-    for (const p of ['/memory/m1/order/c1', '/memory/m1/choose/c1', '/memory/m1/fade/c1/letters', '/memory/m1/exam', '/memory/m1/chunks', '/done']) expect(isSessionPath(p), p).toBe(true)
+    for (const p of ['/memory/m1/order/c1', '/memory/m1/choose/c1', '/memory/m1/fade/c1/letters', '/memory/m1/exam', '/memory/m1/chunks', '/memory/m1/next/c1', '/weak', '/done']) expect(isSessionPath(p), p).toBe(true)
     for (const p of ['/', '/memories', '/memory/m1', '/bible/MAT', '/ideas']) expect(isSessionPath(p), p).toBe(false)
   })
 })

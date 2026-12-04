@@ -3,7 +3,9 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { NavLink } from './lib/nav'
 import { useT } from './lib/i18n'
 import { applyTheme } from './lib/theme'
+import { useAppBadge } from './lib/forecast'
 import { backfillGoalDays } from './lib/goal'
+import { useChunkInfos } from './lib/learning'
 import { useUnlockAudio } from './lib/sound'
 import { useViewportFit } from './lib/viewport'
 import { useSettings } from './store'
@@ -48,6 +50,9 @@ export default function App() {
     return () => mq.removeEventListener('change', onChange)
   }, [theme])
   useViewportFit()
+  // The number of verses due now, on the app icon where the phone allows it.
+  const infos = useChunkInfos()
+  useAppBadge(infos?.filter((i) => !i.locked).reduce((n, i) => n + i.dueCount, 0))
   useEffect(() => { void backfillGoalDays() }, []) // once: mark earlier days that met the goal
   useUnlockAudio()
   useEffect(() => { document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en' }, [lang])

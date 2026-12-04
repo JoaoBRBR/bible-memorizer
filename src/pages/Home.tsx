@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from '../lib/nav'
 import InstallCard from '../components/InstallCard'
 import SettingsSheet from '../components/SettingsSheet'
+import DueForecast from '../components/DueForecast'
 import StreakCard from '../components/StreakCard'
 import { countToday } from '../lib/daily'
 import { db } from '../lib/db'
@@ -20,6 +21,7 @@ export default function Home() {
   const goalDays = useGoalDays()
   const times = useLiveQuery(() => db.attempts.orderBy('at').keys() as Promise<number[]>)
   const goal = useSettings((s) => s.dailyGoal)
+  const cards = useLiveQuery(() => db.cards.toArray())
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   if (infos === undefined || times === undefined) return <p className="text-muted">{t('Loading…')}</p>
@@ -30,6 +32,9 @@ export default function Home() {
   const today = countToday(times)
   const reached = today >= goal
   const hasMemories = infos.length > 0
+  // Verses of chunks that are still locked are not in the coach's queue, so they stay out of the forecast too.
+  const lockedChunks = new Set(infos.filter((i) => i.locked).map((i) => i.chunkId))
+  const dueTimes = (cards ?? []).filter((c) => !lockedChunks.has(c.chunkId)).map((c) => c.due)
 
   return (
     <div className="flex flex-col gap-6">
@@ -65,6 +70,7 @@ export default function Home() {
               </div>
             </div>
           </div>
+          <DueForecast dueTimes={dueTimes} />
           <Link to="/memories" className="btn btn-blue w-full !py-4 !text-lg">📜 {t('My memories')}</Link>
         </>
       ) : (

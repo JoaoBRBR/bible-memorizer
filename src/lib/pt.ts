@@ -317,6 +317,15 @@ export const PT: Record<string, string> = {
   '{n} days in a row meeting your goal': '{n} dias seguidos cumprindo a meta',
   'Longest goal streak: {n}': 'Maior sequência de metas: {n}',
 
+  // reviews forecast
+  'Reviews coming up': 'Revisões a caminho',
+  '{n} verse today': '{n} versículo hoje',
+  '{n} verses today': '{n} versículos hoje',
+  'Nothing due today': 'Nada para revisar hoje',
+  '{n} tomorrow': '{n} amanhã',
+  'Verses due each day': 'Versículos a revisar por dia',
+  'Nothing due this week. Well done!': 'Nada a revisar esta semana. Muito bem!',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

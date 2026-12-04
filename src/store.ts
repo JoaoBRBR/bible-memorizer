@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import { DEFAULT_GOAL } from './lib/daily'
 import type { EmojiMode } from './lib/emojiCue'
 import type { Variant } from './lib/fade'
+import type { VoiceSpeed } from './lib/speech'
 import { detectLang, type Lang } from './lib/lang'
 import type { Theme } from './lib/theme'
 import { compareRefs, refOf, type VerseRef } from './lib/selection'
@@ -21,6 +22,9 @@ interface SettingsState {
   /** Games per day before the coach pauses to say "goal reached". */
   dailyGoal: number
   setDailyGoal: (n: number) => void
+  /** How fast the phone's voice reads verses aloud. */
+  voiceSpeed: VoiceSpeed
+  setVoiceSpeed: (s: VoiceSpeed) => void
   /** Sound effects on or off. */
   soundOn: boolean
   setSoundOn: (on: boolean) => void
@@ -47,6 +51,8 @@ export const useSettings = create<SettingsState>()(
     setTheme: (theme) => set({ theme }),
     dailyGoal: DEFAULT_GOAL,
     setDailyGoal: (dailyGoal) => set({ dailyGoal }),
+    voiceSpeed: 'normal',
+    setVoiceSpeed: (voiceSpeed) => set({ voiceSpeed }),
     soundOn: true,
     setSoundOn: (soundOn) => set({ soundOn }),
     emojiMode: 'cue',

@@ -16,6 +16,7 @@ import { recordPlay, useCoachParams, useContinue } from '../lib/learning'
 import { markedIndices, saveMarks, toggleMark, useMarks, type MarkedWord } from '../lib/marks'
 import { RATE_KEYS, RATE_SCORE, RECITE_MAX, cueFor, newlyMarked, reciteLevelLabel, reciteScores, type RateKey } from '../lib/recite'
 import { restrictChunk, weakIds } from '../lib/retry'
+import ListenButton from '../components/ListenButton'
 import { WordWithEmoji } from '../components/VerseWords'
 import { emojiForVisibleWord } from '../lib/emojiCue'
 import { useSettings } from '../store'
@@ -117,6 +118,7 @@ function Recite({ memory, chunk, marks }: { memory: Memory; chunk: Chunk; marks:
         )}
       </div>
 
+      {phase !== 'cue' && <ListenButton id={`recite:${chunk.id}`} parts={chunk.segments.map((s) => s.text)} label={t('Listen')} className="self-start" />}
       {phase === 'cue' && <Tip id="recite">{t('Say the passage out loud from memory, then reveal the text and be honest about how it went.')}</Tip>}
       {phase === 'reveal' && marking && <p className="card bg-gold/20 p-3 text-sm">{t('Tap the words you missed. Tap again to unmark.')}</p>}
 

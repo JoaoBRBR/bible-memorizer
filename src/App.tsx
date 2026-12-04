@@ -6,6 +6,7 @@ import { applyTheme } from './lib/theme'
 import { useAppBadge } from './lib/forecast'
 import { backfillGoalDays } from './lib/goal'
 import { useChunkInfos } from './lib/learning'
+import { stopSpeaking } from './lib/speech'
 import { useUnlockAudio } from './lib/sound'
 import { useViewportFit } from './lib/viewport'
 import { useSettings } from './store'
@@ -50,6 +51,7 @@ export default function App() {
     return () => mq.removeEventListener('change', onChange)
   }, [theme])
   useViewportFit()
+  useEffect(() => { stopSpeaking() }, [pathname]) // moving to another page silences the voice
   // The number of verses due now, on the app icon where the phone allows it.
   const infos = useChunkInfos()
   useAppBadge(infos?.filter((i) => !i.locked).reduce((n, i) => n + i.dueCount, 0))

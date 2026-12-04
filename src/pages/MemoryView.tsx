@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Link, useNavigate } from '../lib/nav'
 import IconPicker from '../components/IconPicker'
+import ListenButton from '../components/ListenButton'
 import EmojiSheet from '../components/EmojiSheet'
 import VerseEditor from '../components/VerseEditor'
 import VerseWords from '../components/VerseWords'
@@ -12,6 +13,7 @@ import { editSegmentIn, isEdited, revertSegmentIn } from '../lib/edit'
 import { LEVELS } from '../lib/fade'
 import { useT } from '../lib/i18n'
 import { useChunkInfos } from '../lib/learning'
+import { guessLang, speechRef } from '../lib/speech'
 import { tabAfterSwipe, useSwipe } from '../lib/swipe'
 import { isSessionPath, pathOf } from '../lib/navPlan'
 import { forgetView, getView, restoreScroll, saveView } from '../lib/viewState'
@@ -134,6 +136,7 @@ function Details({ memory, onDeleted, onEditingChange }: { memory: Memory; onDel
   const progress = useLiveQuery(() => db.progress.where('memoryId').equals(id).toArray(), [id])
   const infos = useChunkInfos(id)
   const fadeVariant = useSettings((s) => s.fadeVariant)
+  const uiLang = useSettings((s) => s.lang)
   /** The working copy while editing; null when just looking. */
   const [draft, setDraft] = useState<Chunk[] | null>(null)
   const [open, setOpen] = useState<Set<string>>(new Set())
@@ -192,6 +195,7 @@ function Details({ memory, onDeleted, onEditingChange }: { memory: Memory; onDel
         {isEdited(s) && <span className="mr-1 text-gold" title={s.source ? t('Edited · from {name}', { name: s.source }) : t('Edited')} aria-label={t('Edited')}>✎</span>}
         <VerseWords seg={s} onWord={emojiOn ? (index, word) => setPickWord({ segId: s.id, index, word }) : undefined} />
       </p>
+      {!editMode && <ListenButton id={`verse:${s.id}`} parts={[s.text]} className="shrink-0" />}
       {structural && (
         <button className="shrink-0 rounded-lg p-1 text-lg text-muted active:bg-line" onClick={() => setEditing(s.id)} aria-label={t('Edit verse')} title={t('Edit verse')}>✏️</button>
       )}
@@ -287,8 +291,15 @@ function Details({ memory, onDeleted, onEditingChange }: { memory: Memory; onDel
                   <div className="flex flex-wrap items-center gap-2">
                     <Link to={`/memory/${memory.id}/fade/${c.id}/${fadeVariant}`} className="btn !px-3 !py-1.5 !text-xs">▶ {t('Practice')}</Link>
                     <span className="text-sm text-green-dark" title={t('Practice level for this chunk')}>🌱 {t('Lv')} {level}/{LEVELS.length}</span>
+                    <ListenButton
+                      id={`chunk:${c.id}`} className="ml-auto"
+                      parts={[
+                        speechRef(memory.bookName, c.segments[0].chapter, c.segments[0].verse, guessLang(c.segments.map((x) => x.text).join(' '), uiLang)),
+                        ...c.segments.map((x) => x.text),
+                      ]}
+                    />
                     <button
-                      className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-blue active:bg-line"
+                      className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-blue active:bg-line"
                       aria-expanded={expanded} onClick={() => toggleOpen(c.id)}
                     >
                       {expanded ? t('Less') : t('More')} <span aria-hidden>{expanded ? '▴' : '▾'}</span>

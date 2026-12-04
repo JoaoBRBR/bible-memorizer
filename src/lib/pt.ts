@@ -326,6 +326,16 @@ export const PT: Record<string, string> = {
   'Verses due each day': 'Versículos a revisar por dia',
   'Nothing due this week. Well done!': 'Nada a revisar esta semana. Muito bem!',
 
+  // reading aloud
+  'Listen': 'Ouvir',
+  'Stop': 'Parar',
+  'Reading aloud': 'Leitura em voz alta',
+  'Voice speed': 'Velocidade da voz',
+  'Normal': 'Normal',
+  'Slow': 'Devagar',
+  'The 🔊 buttons read verses aloud with your phone’s own voice.': 'Os botões 🔊 leem os versículos em voz alta com a voz do próprio celular.',
+  'The Lord is my shepherd.': 'O Senhor é o meu pastor.',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

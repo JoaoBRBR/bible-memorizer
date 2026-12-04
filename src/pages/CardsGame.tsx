@@ -15,6 +15,7 @@ import { useT } from '../lib/i18n'
 import { finishRun, useCoachParams, useContinue } from '../lib/learning'
 import { restrictChunk, weakIds } from '../lib/retry'
 import { cardScore } from '../lib/verseGames'
+import ListenButton from '../components/ListenButton'
 import VerseWords from '../components/VerseWords'
 import { emojiForVisibleWord, withEmojis } from '../lib/emojiCue'
 import { useSettings } from '../store'
@@ -117,7 +118,10 @@ function Cards({ memory, chunk, onAgain }: { memory: Memory; chunk: Chunk; onAga
             {phase === 'cue' ? (
               <p className="text-muted">{t('Say it out loud.')}</p>
             ) : (
-              <p className="text-xl font-bold leading-10"><VerseWords seg={withEmojis(seg, emojiForVisibleWord(emojiMode))} /></p>
+              <>
+                <p className="text-xl font-bold leading-10"><VerseWords seg={withEmojis(seg, emojiForVisibleWord(emojiMode))} /></p>
+                <ListenButton id={`card:${seg.id}`} parts={[seg.text]} label={t('Listen')} />
+              </>
             )}
           </motion.div>
         </AnimatePresence>

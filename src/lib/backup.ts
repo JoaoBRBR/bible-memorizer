@@ -1,5 +1,6 @@
+import { pauseGoalTracking } from './goal'
 import { cleanTranslationName } from './names'
-import { db, type Attempt, type CardRecord, type ChunkProgress, type CoachState, type ExamResult, type MarkRecord, type Memory } from './db'
+import { db, type Attempt, type CardRecord, type ChunkProgress, type CoachState, type ExamResult, type GoalDay, type MarkRecord, type Memory } from './db'
 
 export const BACKUP_APP = 'memorizer'
 export const BACKUP_VERSION = 1
@@ -19,16 +20,18 @@ export interface Backup {
   marks?: MarkRecord[]
   /** Missing in files made before the final test existed. */
   exams?: ExamResult[]
+  /** Days the daily goal was reached. Missing in older files. */
+  goalDays?: GoalDay[]
 }
 
-const TABLES = ['memories', 'attempts', 'progress', 'cards', 'coach', 'marks', 'exams'] as const
+const TABLES = ['memories', 'attempts', 'progress', 'cards', 'coach', 'marks', 'exams', 'goalDays'] as const
 
 export async function exportBackup(): Promise<Backup> {
-  const [memories, attempts, progress, cards, coach, marks, exams] = await Promise.all(TABLES.map((t) => db[t].toArray()))
+  const [memories, attempts, progress, cards, coach, marks, exams, goalDays] = await Promise.all(TABLES.map((t) => db[t].toArray()))
   return {
     app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: Date.now(),
     memories: memories as Memory[], attempts: attempts as Attempt[], progress: progress as ChunkProgress[],
-    cards: cards as CardRecord[], coach: coach as CoachState[], marks: marks as MarkRecord[], exams: exams as ExamResult[],
+    cards: cards as CardRecord[], coach: coach as CoachState[], marks: marks as MarkRecord[], exams: exams as ExamResult[], goalDays: goalDays as GoalDay[],
   }
 }
 
@@ -39,7 +42,7 @@ export function validateBackup(raw: unknown): { ok: true; backup: Backup } | { o
   if (!isObj(raw) || raw.app !== BACKUP_APP) return { ok: false, error: 'not-backup' }
   if (typeof raw.version !== 'number' || raw.version > BACKUP_VERSION) return { ok: false, error: 'newer' }
   for (const t of TABLES) {
-    const rows = (t === 'marks' || t === 'exams') && raw[t] === undefined ? [] : raw[t] // older backups lack these
+    const rows = (t === 'marks' || t === 'exams' || t === 'goalDays') && raw[t] === undefined ? [] : raw[t] // older backups lack these
     if (!Array.isArray(rows) || !rows.every((r) => isObj(r) && typeof r.id === 'string')) {
       return { ok: false, error: 'damaged' }
     }
@@ -69,7 +72,12 @@ function reviveCards(cards: CardRecord[]): CardRecord[] {
 
 /** Replace everything on this device with the backup. All or nothing. */
 export async function importBackup(backup: Backup): Promise<void> {
-  backup = { ...backup, memories: backup.memories.map((m) => ({ ...m, translationName: cleanTranslationName(m.translationName) })), cards: reviveCards(backup.cards), marks: backup.marks ?? [], exams: backup.exams ?? [] }
+  pauseGoalTracking(true)
+  try { await restore(backup) } finally { pauseGoalTracking(false) }
+}
+
+async function restore(backup: Backup): Promise<void> {
+  backup = { ...backup, memories: backup.memories.map((m) => ({ ...m, translationName: cleanTranslationName(m.translationName) })), cards: reviveCards(backup.cards), marks: backup.marks ?? [], exams: backup.exams ?? [], goalDays: backup.goalDays ?? [] }
   await db.transaction('rw', TABLES.map((t) => db[t]), async () => {
     for (const t of TABLES) {
       await db[t].clear()

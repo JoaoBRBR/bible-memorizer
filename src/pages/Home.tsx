@@ -8,6 +8,7 @@ import { countToday } from '../lib/daily'
 import { db } from '../lib/db'
 import { useT } from '../lib/i18n'
 import { describePlan, planNext, summarizeInfos, useChunkInfos } from '../lib/learning'
+import { useGoalDays } from '../lib/goal'
 import { computeStreak } from '../lib/streak'
 import { useSettings } from '../store'
 
@@ -16,13 +17,14 @@ export default function Home() {
   const t = useT()
   const navigate = useNavigate()
   const infos = useChunkInfos()
+  const goalDays = useGoalDays()
   const times = useLiveQuery(() => db.attempts.orderBy('at').keys() as Promise<number[]>)
   const goal = useSettings((s) => s.dailyGoal)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   if (infos === undefined || times === undefined) return <p className="text-muted">{t('Loading…')}</p>
 
-  const streak = computeStreak(times)
+  const streak = computeStreak(times, new Date(), goalDays ?? [])
   const plan = planNext(infos)
   const sum = summarizeInfos(infos)
   const today = countToday(times)
@@ -44,7 +46,7 @@ export default function Home() {
 
       <InstallCard />
 
-      <StreakCard streak={streak} />
+      <StreakCard streak={streak} todayCount={countToday(times)} goal={goal} />
 
       {hasMemories ? (
         <>

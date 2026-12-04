@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeStreak, dayKey } from './streak'
+import { computeGoalStreak, computeStreak, dayKey } from './streak'
 
 // Local-time helpers so the tests don't depend on the machine's timezone.
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime()
@@ -61,5 +61,38 @@ describe('computeStreak', () => {
     expect(s.week.map((d) => d.done)).toEqual([false, false, false, true, false, false, true])
     expect(s.week.filter((d) => d.today)).toHaveLength(1)
     expect(s.week[6].today).toBe(true)
+  })
+})
+
+describe('daily goal days', () => {
+  const key = (d: number) => dayKey(at(2026, 11, d))
+  it('marks the days of the week on which the goal was reached', () => {
+    const s = computeStreak([at(2026, 11, 25), at(2026, 11, 26), at(2026, 11, 27)], NOW, [key(26), key(27)])
+    expect(s.week.map((d) => d.goal)).toEqual([false, false, false, false, false, true, true])
+    expect(s.week[4].done).toBe(true) // practised, but the goal was not reached that day
+    expect(s.week[4].goal).toBe(false)
+  })
+  it('a goal day does not need to be a practice day of its own: it is just a marker', () => {
+    expect(computeStreak([], NOW, [key(27)]).week[6].goal).toBe(true)
+  })
+  it('counts days in a row meeting the goal, separately from the practice streak', () => {
+    const s = computeStreak([at(2026, 11, 24), at(2026, 11, 25), at(2026, 11, 26), at(2026, 11, 27)], NOW, [key(26), key(27)])
+    expect(s.current).toBe(4)
+    expect(s.goalStreak).toEqual({ current: 2, longest: 2, reachedToday: true })
+  })
+})
+
+describe('computeGoalStreak', () => {
+  const key = (d: number, m = 11) => dayKey(at(2026, m, d))
+  it('is zero with no goal days', () => expect(computeGoalStreak([], NOW)).toEqual({ current: 0, longest: 0, reachedToday: false }))
+  it('stays alive through today when yesterday met the goal', () => {
+    expect(computeGoalStreak([key(25), key(26)], NOW)).toEqual({ current: 2, longest: 2, reachedToday: false })
+  })
+  it('breaks after a missed day, and remembers the longest run', () => {
+    expect(computeGoalStreak([key(10), key(11), key(12), key(13), key(26), key(27)], NOW)).toEqual({ current: 2, longest: 4, reachedToday: true })
+    expect(computeGoalStreak([key(10), key(11), key(24)], NOW).current).toBe(0)
+  })
+  it('works across a month boundary', () => {
+    expect(computeGoalStreak([dayKey(at(2026, 10, 31)), key(1), key(2)], new Date(2026, 10, 2, 9)).current).toBe(3)
   })
 })

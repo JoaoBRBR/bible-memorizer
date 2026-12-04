@@ -310,6 +310,13 @@ export const PT: Record<string, string> = {
   'For each gap, tap the right word out of a few. Hint fills the gap and costs a point; Show fills the verse.': 'Em cada lacuna, toque na palavra certa entre algumas. A dica preenche a lacuna e custa um ponto; Mostrar preenche o versículo.',
   'Which word fits the gap?': 'Qual palavra completa a lacuna?',
 
+  // daily goal in the week strip
+  'Daily goal reached': 'Meta diária cumprida',
+  'Goal today: {a}/{b}': 'Meta de hoje: {a}/{b}',
+  '{n} day in a row meeting your goal': '{n} dia seguido cumprindo a meta',
+  '{n} days in a row meeting your goal': '{n} dias seguidos cumprindo a meta',
+  'Longest goal streak: {n}': 'Maior sequência de metas: {n}',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',

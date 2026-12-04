@@ -88,6 +88,19 @@ export interface MarkRecord {
   updatedAt: number
 }
 
+/**
+ * A day on which the daily goal was reached. The goal that applied is kept, so changing the goal later
+ * does not rewrite old days. Ids starting with "__" are bookkeeping, not days.
+ */
+export interface GoalDay {
+  id: string // "YYYY-MM-DD", local time
+  goal: number
+  count: number
+  at: number
+  /** Worked out afterwards from old games, with the goal at the time of the update. */
+  backfilled?: boolean
+}
+
 /** One go at the final test of a memory. */
 export interface ExamResult {
   id: string
@@ -120,6 +133,7 @@ class MemorizerDB extends Dexie {
   marks!: Table<MarkRecord, string>
   userBibles!: Table<UserBible, string>
   exams!: Table<ExamResult, string>
+  goalDays!: Table<GoalDay, string>
   constructor() {
     super('memorizer')
     this.version(1).stores({ memories: 'id, updatedAt' })
@@ -146,6 +160,7 @@ class MemorizerDB extends Dexie {
     this.version(8).stores({}).upgrade((tx) =>
       tx.table('memories').toCollection().modify((m: Memory) => { m.translationName = cleanTranslationName(m.translationName) }),
     )
+    this.version(9).stores({ goalDays: 'id' })
   }
 }
 export const db = new MemorizerDB()

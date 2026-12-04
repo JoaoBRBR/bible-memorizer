@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { NavLink } from './lib/nav'
 import { useT } from './lib/i18n'
 import { applyTheme } from './lib/theme'
+import { backfillGoalDays } from './lib/goal'
 import { useUnlockAudio } from './lib/sound'
 import { useViewportFit } from './lib/viewport'
 import { useSettings } from './store'
@@ -47,6 +48,7 @@ export default function App() {
     return () => mq.removeEventListener('change', onChange)
   }, [theme])
   useViewportFit()
+  useEffect(() => { void backfillGoalDays() }, []) // once: mark earlier days that met the goal
   useUnlockAudio()
   useEffect(() => { document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en' }, [lang])
   return (

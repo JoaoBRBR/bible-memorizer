@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { backfillGoalDays } from '../lib/goal'
 import { downloadBackup, exportBackup, importBackup, validateBackup, type BackupError } from '../lib/backup'
 import { useT } from '../lib/i18n'
 
@@ -27,6 +28,7 @@ export default function BackupSection() {
     if (!confirm(t('Replace everything on this device with this backup ({n} memories)? What is here now will be lost. Export first if you want to keep it.', { n }))) return
     try {
       await importBackup(v.backup)
+      void backfillGoalDays()
       setMessage({ ok: true, text: t('Backup restored.') })
     } catch {
       setMessage({ ok: false, text: t('Could not restore the backup. Nothing was changed.') })

@@ -21,7 +21,7 @@ describe('bands', () => {
   })
   it('the first band includes recognition (word order)', () => expect(BANDS[0].some((v) => v.game === 'order')).toBe(true))
   it('game levels never go down inside a game as the bands rise', () => {
-    for (const game of ['order', 'fade-letters', 'fade-type'] as const) {
+    for (const game of ['order', 'fade-letters', 'fade-type', 'choose'] as const) {
       const levels = BANDS.flatMap((b) => b.filter((v) => v.game === game).map((v) => v.level))
       expect([...levels]).toEqual([...levels].sort((a, b) => a - b))
     }
@@ -32,6 +32,21 @@ describe('bands', () => {
     expect(seen[0]).not.toBe(seen[1])
     expect(seen[1]).not.toBe(seen[2])
     expect(seen[n]).toBe(seen[0]) // wraps around
+  })
+})
+
+describe('pick the word in the ladder', () => {
+  it('is offered in the first five bands, one level per band, as recognition', () => {
+    for (let stage = 0; stage <= 4; stage++) {
+      const v = BANDS[stage].find((x) => x.game === 'choose')
+      expect(v, `band ${stage}`).toBeDefined()
+      expect(v!.level).toBe(stage)
+      expect(tierOf('choose', v!.level)).toBe(1)
+    }
+    expect(BANDS.slice(5).some((b) => b.some((x) => x.game === 'choose'))).toBe(false) // free recall stages don't need it
+  })
+  it('has its own route', () => {
+    expect(stageUrl('m', 'c', 2, BANDS[2].findIndex((v) => v.game === 'choose'))).toBe('/memory/m/choose/c?coach=1&stage=2&level=2')
   })
 })
 

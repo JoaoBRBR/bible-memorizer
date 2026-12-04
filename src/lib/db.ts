@@ -34,7 +34,7 @@ export interface Attempt {
   id: string
   memoryId: string
   chunkId: string
-  game: 'type' | 'letters' | 'fade-type' | 'fade-letters' | 'order' | 'recite' | 'chunks' | 'cards' | 'blur' | 'versorder' | 'exam'
+  game: 'type' | 'letters' | 'fade-type' | 'fade-letters' | 'order' | 'recite' | 'chunks' | 'cards' | 'blur' | 'versorder' | 'exam' | 'choose'
   accuracy: number // 0..1
   wpm: number
   durationMs: number
@@ -73,7 +73,7 @@ export interface ChunkProgress {
   id: string // "<chunkId>:<variant>"
   memoryId: string
   chunkId: string
-  variant: 'type' | 'letters' | 'order'
+  variant: 'type' | 'letters' | 'order' | 'choose'
   level: number
   runs: number
   updatedAt: number

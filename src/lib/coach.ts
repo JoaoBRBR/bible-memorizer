@@ -1,6 +1,6 @@
 import type { Tier } from './srs'
 
-export type GameKind = 'order' | 'fade-letters' | 'fade-type' | 'type' | 'letters' | 'recite' | 'cards' | 'blur' | 'versorder'
+export type GameKind = 'order' | 'fade-letters' | 'fade-type' | 'type' | 'letters' | 'recite' | 'cards' | 'blur' | 'versorder' | 'choose'
 
 /** One way of practising at a given difficulty. */
 export interface Variant { game: GameKind; level: number; label: string; emoji: string }
@@ -15,30 +15,35 @@ export const BANDS: Variant[][] = [
     { game: 'order', level: 0, label: 'Word order · a few gaps', emoji: '🔀' },
     { game: 'letters', level: 0, label: 'First letters · tap to peek', emoji: '🔤' },
     { game: 'fade-letters', level: 0, label: 'Practice · first letters', emoji: '✍️' },
+    { game: 'choose', level: 0, label: 'Pick the word · a few gaps', emoji: '🎯' },
   ],
   [
     { game: 'order', level: 1, label: 'Word order · 8 gaps', emoji: '🔀' },
     { game: 'fade-letters', level: 1, label: 'Practice · first letters', emoji: '✍️' },
     { game: 'fade-type', level: 0, label: 'Practice · type the words', emoji: '⌨️' },
     { game: 'versorder', level: 0, label: 'Verse order', emoji: '↕️' },
+    { game: 'choose', level: 1, label: 'Pick the word · 8 gaps', emoji: '🎯' },
   ],
   [
     { game: 'order', level: 2, label: 'Word order · half the verse', emoji: '🔀' },
     { game: 'fade-letters', level: 2, label: 'Practice · first letters', emoji: '✍️' },
     { game: 'fade-type', level: 1, label: 'Practice · type the words', emoji: '⌨️' },
     { game: 'blur', level: 0, label: 'Blur · fade the words away', emoji: '🌫️' },
+    { game: 'choose', level: 2, label: 'Pick the word · half the verse', emoji: '🎯' },
   ],
   [
     { game: 'order', level: 3, label: 'Word order · most of the verse', emoji: '🔀' },
     { game: 'fade-letters', level: 3, label: 'Practice · first letters', emoji: '✍️' },
     { game: 'fade-type', level: 2, label: 'Practice · type the words', emoji: '⌨️' },
     { game: 'recite', level: 0, label: 'Recite · from the first words', emoji: '🗣️' },
+    { game: 'choose', level: 3, label: 'Pick the word · most of the verse', emoji: '🎯' },
   ],
   [
     { game: 'order', level: 4, label: 'Word order · whole verses', emoji: '🔀' },
     { game: 'fade-letters', level: 4, label: 'Practice · first letters', emoji: '✍️' },
     { game: 'fade-type', level: 3, label: 'Practice · type the words', emoji: '⌨️' },
     { game: 'cards', level: 0, label: 'Card by card · say it', emoji: '🃏' },
+    { game: 'choose', level: 4, label: 'Pick the word · whole verses', emoji: '🎯' },
   ],
   [
     { game: 'order', level: 5, label: 'Word order · with extra words', emoji: '🔀' },
@@ -73,6 +78,7 @@ export function tierOf(game: GameKind, level: number): Tier {
     case 'cards': return 3
     case 'blur': return 2 // the words fade, but some are always visible until the last step
     case 'versorder': return 1 // recognition
+    case 'choose': return 1 // recognition: pick from a few words
     case 'type': return 3
     case 'fade-letters':
     case 'fade-type': return level >= 4 ? 3 : 2
@@ -117,6 +123,7 @@ export function stageUrl(memoryId: string, chunkId: string, stage: number, plays
     case 'cards': return `/memory/${memoryId}/cards/${chunkId}${q}`
     case 'blur': return `/memory/${memoryId}/blur/${chunkId}${q}`
     case 'versorder': return `/memory/${memoryId}/verses/${chunkId}${q}`
+    case 'choose': return `/memory/${memoryId}/choose/${chunkId}${q}`
   }
 }
 

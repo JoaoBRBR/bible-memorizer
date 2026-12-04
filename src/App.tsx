@@ -24,6 +24,7 @@ import CardsGame from './pages/CardsGame'
 import BlurGame from './pages/BlurGame'
 import VerseOrderGame from './pages/VerseOrderGame'
 import ExamGame from './pages/ExamGame'
+import ChooseGame from './pages/ChooseGame'
 
 const tab = ({ isActive }: { isActive: boolean }) =>
   `flex-1 flex flex-col items-center gap-1 py-2 rounded-xl border-2 text-xs uppercase tracking-wider ${
@@ -64,6 +65,7 @@ export default function App() {
           <Route path="/memory/:id/letters/:chunkId" element={<LettersGame key={key} />} />
           <Route path="/memory/:id/fade/:chunkId/:variant" element={<FadeGame key={key} />} />
           <Route path="/memory/:id/order/:chunkId" element={<OrderGame key={key} />} />
+          <Route path="/memory/:id/choose/:chunkId" element={<ChooseGame key={key} />} />
           <Route path="/memory/:id/cards/:chunkId" element={<CardsGame key={key} />} />
           <Route path="/memory/:id/blur/:chunkId" element={<BlurGame key={key} />} />
           <Route path="/memory/:id/verses/:chunkId" element={<VerseOrderGame key={key} />} />

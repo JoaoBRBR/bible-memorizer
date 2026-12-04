@@ -299,6 +299,17 @@ export const PT: Record<string, string> = {
   'Already added: open it': 'Já adicionado: abrir',
   'Add to my memories': 'Adicionar às minhas memórias',
 
+  // pick the word
+  'Pick the word': 'Escolha a palavra',
+  'whole verses': 'versículos inteiros',
+  'Pick the word · a few gaps': 'Escolha a palavra · poucas lacunas',
+  'Pick the word · 8 gaps': 'Escolha a palavra · 8 lacunas',
+  'Pick the word · half the verse': 'Escolha a palavra · metade do versículo',
+  'Pick the word · most of the verse': 'Escolha a palavra · a maior parte do versículo',
+  'Pick the word · whole verses': 'Escolha a palavra · versículos inteiros',
+  'For each gap, tap the right word out of a few. Hint fills the gap and costs a point; Show fills the verse.': 'Em cada lacuna, toque na palavra certa entre algumas. A dica preenche a lacuna e custa um ponto; Mostrar preenche o versículo.',
+  'Which word fits the gap?': 'Qual palavra completa a lacuna?',
+
   // counts
   '{n} chunk': '{n} trecho',
   '{n} chunks': '{n} trechos',
